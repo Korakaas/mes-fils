@@ -6,6 +6,7 @@ import * as L from './logic.js';
 export const ui = {
   search: '',
   filters: { weights: [], materials: [], colors: [], boxes: [] },
+  openFilter: null, // « Mon stock » : filtre déplié sous les puces
   sort: 'recent',
   showEmpty: false,
   selecting: false, // « Mon stock » : mode sélection pour la modification en lot
@@ -17,6 +18,7 @@ export const ui = {
   lightbox: null,
   chooseSel: new Set(),
   chooseFilters: { weights: [], materials: [], colors: [] },
+  chooseOpenFilter: null,
   projectFilter: 'tous',
   draftPattern: null,
 };

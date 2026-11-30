@@ -50,7 +50,7 @@ export function nearestFamily(hex) {
   return best;
 }
 
-const dotStyle = (c) => (c.hex.startsWith('linear') ? `background:${c.hex}` : `background-color:${c.hex}`);
+export const dotStyle = (c) => (c.hex.startsWith('linear') ? `background:${c.hex}` : `background-color:${c.hex}`);
 
 /** Pastilles de famille + une pastille « teinte personnalisée » qui ouvre le nuancier. */
 export function colorDots({ act, shadeAct, key, hex }) {

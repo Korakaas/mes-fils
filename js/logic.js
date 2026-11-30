@@ -299,6 +299,11 @@ export function bulkChanges(yarns, ids, field, value) {
   return yarns.filter((y) => chosen.has(y.id) && !y.deleted && !same(y[field], value)).map((y) => ({ ...y, [field]: value }));
 }
 
+/** Filtre : coche la valeur, ou la décoche si elle l'est déjà. */
+export function toggleValue(list, value) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
 /** « Tout sélectionner » : coche les fils affichés, ou les décoche s'ils le sont tous. Les fils masqués gardent leur état. */
 export function toggleAll(selected, visibleIds) {
   const next = new Set(selected);

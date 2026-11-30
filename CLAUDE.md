@@ -15,6 +15,7 @@ Appli personnelle de Kora pour suivre ses fils, ses patrons et ses projets de cr
 - Événements : le HTML porte `data-act`, `data-input`, `data-change` ou `data-submit`, et la fonction correspondante est enregistrée dans le registre. Pas d'`onclick` en ligne (la CSP les interdit).
 - `js/logic.js` : **toutes les règles de calcul**, sans accès au DOM, donc testables : poids restant, nombre de pelotes, niveaux de stock, marge, réservation des fils, candidats pour un patron, fils connus et épaisseurs, helpers de sécurité (`safeHttpUrl`, `safeServerUrl`, `safeBlobType`).
 - `js/patternParse.js` : lecture des patrons PDF par règles. C'est une heuristique : elle se trompe sur certains PDF, on l'améliore avec des cas réels et des tests.
+- `js/filters.js` : filtres dépliés sous les puces (pastilles de couleur, tags), pour « Mon stock » et « Choisir un fil ».
 - `js/media.js` : photos réduites, lecture et rendu des PDF, OCR.
 - `js/views/` : un fichier par écran (`stock`, `yarn`, `patterns`, `projects`, `calendar`, `settings`).
 - `tests/` : tests Node (`npm test`).

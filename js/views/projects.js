@@ -2,6 +2,7 @@ import * as store from '../store.js';
 import * as L from '../logic.js';
 import { shrinkImage } from '../media.js';
 import { slotsFromPattern } from './patterns.js';
+import { filterChip, filterPanel } from '../filters.js';
 import {
   ui, actions, inputs, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, optionsSheet, openSheet, closeSheet, pickFile, patternFiles, toNum, numStr,
   yarnTitle, emptyState, photoAttrs, hydratePhotos, rerender, switchRow, paintOverlay,
@@ -594,12 +595,12 @@ export function renderChoose(projectId, slotId) {
   const section = (title, count, rows) => (rows.length ? `<div class="section"><h2>${title}${count ? ` (${count})` : ''}</h2><div class="stack">${rows.join('')}</div></div>` : '');
   const chosen = [...sel].map((id) => d.yarnsById[id]).filter(Boolean);
   const total = chosen.reduce((s, y) => s + L.availableGrams(y, d.projects, p.id), 0);
-  const chip = (key, text, n) => `<button type="button" class="chip" aria-pressed="${n > 0}" data-act="choose.filter" data-key="${key}">${text}${n ? ` · ${n}` : ''}</button>`;
   return `
     ${topbar('Choisir un fil', { backHref: `#/projet/${p.id}` })}
     <div class="card"><div style="font-weight:800">${esc(slotTitle(slot))}${slot.weightCategory ? ` · ${esc(slot.weightCategory)}` : ''}</div><div class="hint">${esc(needLine)}</div></div>
-    <div class="chips" style="margin-top:10px" role="group" aria-label="Filtres">${chip('weights', 'Épaisseur', f.weights.length)}${chip('materials', 'Matière', f.materials.length)}${chip('colors', 'Couleur', f.colors.length)}
+    <div class="chips" style="margin-top:10px" role="group" aria-label="Filtres">${chooseChips(f)}
       ${nFilter ? '<button type="button" class="chip" data-act="choose.clear">Effacer</button>' : ''}</div>
+    ${choosePanel(f)}
     <p class="hint" style="margin-top:-4px">Aucun filtre n’est obligatoire.</p>
     ${section('Assez de fil', res.enough.length, enough)}${section('À combiner', res.combine.length, combine)}${section('Pas assez ou déjà réservé', res.insufficient.length, insuff)}
     ${!res.enough.length && !res.combine.length && !res.insufficient.length ? emptyState(icons.ball, 'Aucun fil en stock ne correspond.') : ''}
@@ -608,6 +609,9 @@ export function renderChoose(projectId, slotId) {
       <button type="button" class="btn primary block" data-act="choose.validate" ${chosen.length ? '' : 'disabled'}>Valider</button>
     </div>`;
 }
+
+const chooseChips = (f) => ['weights', 'materials', 'colors'].map((k) => filterChip('choose.filter', k, f[k], ui.chooseOpenFilter)).join('');
+const choosePanel = (f) => filterPanel({ openKey: ui.chooseOpenFilter, filters: f, toggleAct: 'choose.filterValue', clearAct: 'choose.filterClear' });
 
 /** Vignette d'un fil dans une liste de choix : sa photo, sinon sa couleur. Pour une combinaison, une vignette par fil. */
 function pickThumbs(yarns) {
@@ -621,7 +625,6 @@ function renderChooseScraps(d, p, slot) {
   const sel = ui.chooseSel;
   const rows = L.scrapsCandidates(slot, d.yarns, d.projects, { projectId: p.id, filters: f });
   const nFilter = f.weights.length + f.materials.length + f.colors.length;
-  const chip = (key, text, n) => `<button type="button" class="chip" aria-pressed="${n > 0}" data-act="choose.filter" data-key="${key}">${text}${n ? ` · ${n}` : ''}</button>`;
   const list = rows
     .map((r) => {
       const tags = [r.sameColor ? 'Même couleur' : '', r.sameWeight ? 'Même épaisseur' : ''].filter(Boolean).join(' · ');
@@ -633,8 +636,9 @@ function renderChooseScraps(d, p, slot) {
     ${topbar('Choisir un reste', { backHref: `#/projet/${p.id}` })}
     <div class="card"><div style="font-weight:800">${esc(slotTitle(slot))}${slot.weightCategory ? ` · ${esc(slot.weightCategory)}` : ''}</div>
       <div class="hint">Petite quantité : un reste de pelote suffit. Les plus petits restes sont en premier. Tu pourras corriger les grammes dans le projet, et peser ce qui reste à la fin.</div></div>
-    <div class="chips" style="margin-top:10px" role="group" aria-label="Filtres">${chip('weights', 'Épaisseur', f.weights.length)}${chip('materials', 'Matière', f.materials.length)}${chip('colors', 'Couleur', f.colors.length)}
+    <div class="chips" style="margin-top:10px" role="group" aria-label="Filtres">${chooseChips(f)}
       ${nFilter ? '<button type="button" class="chip" data-act="choose.clear">Effacer</button>' : ''}</div>
+    ${choosePanel(f)}
     <div class="section"><h2>Restes de ton stock (${rows.length})</h2><div class="stack">${list || emptyState(icons.ball, 'Aucun fil en stock ne correspond.')}</div></div>
     <div class="footer-actions"><button type="button" class="btn primary block" data-act="choose.validate" ${n ? '' : 'disabled'}>Valider</button></div>`;
 }
@@ -644,6 +648,7 @@ export function initChoose(projectId, slotId) {
   if (ui.chooseKey !== key) {
     ui.chooseKey = key;
     ui.chooseFilters = { weights: [], materials: [], colors: [] };
+    ui.chooseOpenFilter = null;
     const p = store.get('projects', projectId);
     const slot = p && (p.slots || []).find((s) => s.id === slotId);
     ui.chooseSel = new Set(((slot && slot.allocations) || []).map((a) => a.yarnId));
@@ -666,23 +671,19 @@ actions['choose.clear'] = () => {
 };
 
 actions['choose.filter'] = (el) => {
-  const key = el.dataset.key;
-  const opts = {
-    weights: L.WEIGHTS.map((w) => ({ value: w, label: w })),
-    materials: L.MATERIALS.map((m) => ({ value: m, label: m })),
-    colors: L.COLORS.map((c) => ({ value: c.key, label: c.label })),
-  };
-  optionsSheet({
-    title: { weights: 'Épaisseur', materials: 'Matière', colors: 'Couleur' }[key],
-    options: opts[key],
-    selected: ui.chooseFilters[key],
-    onChange: (vals) => {
-      ui.chooseFilters[key] = vals;
-    },
-    onReset: () => {
-      ui.chooseFilters[key] = [];
-    },
-  });
+  ui.chooseOpenFilter = ui.chooseOpenFilter === el.dataset.key ? null : el.dataset.key;
+  rerender();
+};
+
+actions['choose.filterValue'] = (el) => {
+  const { key, value } = el.dataset;
+  ui.chooseFilters[key] = L.toggleValue(ui.chooseFilters[key], value);
+  rerender();
+};
+
+actions['choose.filterClear'] = (el) => {
+  ui.chooseFilters[el.dataset.key] = [];
+  rerender();
 };
 
 actions['choose.validate'] = async () => {

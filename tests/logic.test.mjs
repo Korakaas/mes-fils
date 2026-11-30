@@ -7,7 +7,7 @@ import {
   safeHttpUrl, safeServerUrl, safeBlobType, resetAppShell,
   remainingGrams, metersFromGrams, stockLevel, reservedGrams, availableGrams, needGrams, withMargin,
   slotStatus, projectStatus, candidatesForSlot, scrapsCandidates, allocateAcross, finishConsumption, projectCost, reservesYarns,
-  BULK_FIELDS, parseBulkValue, bulkChanges, toggleAll, withoutYarns,
+  BULK_FIELDS, parseBulkValue, bulkChanges, toggleAll, toggleValue, withoutYarns,
 } from '../js/logic.js';
 
 const phil = { id: 'phil', name: 'Phil Coton 4', skeins: 20, gramsPerSkein: 50, metersPerSkein: 85, usedGrams: 233, weightCategory: 'Worsted', material: 'Coton', inStock: true, price: 3.99 };
@@ -306,6 +306,13 @@ test('tout sélectionner : ajoute les fils affichés, ou les retire s\'ils le so
   assert.deepEqual([...toggleAll(new Set(['x']), ['a', 'b'])].sort(), ['a', 'b', 'x']);
   assert.deepEqual([...toggleAll(new Set(['x', 'a', 'b']), ['a', 'b'])], ['x']);
   assert.deepEqual([...toggleAll(new Set(['x']), [])], ['x']);
+});
+
+test('filtre : toucher une valeur la coche ou la décoche, sans modifier la liste reçue', () => {
+  const list = ['rose'];
+  assert.deepEqual(toggleValue(list, 'bleu'), ['rose', 'bleu']);
+  assert.deepEqual(toggleValue(list, 'rose'), []);
+  assert.deepEqual(list, ['rose']);
 });
 
 test('la version affichée dans les Réglages est celle de sw.js', () => {

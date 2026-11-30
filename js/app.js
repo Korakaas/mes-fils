@@ -43,11 +43,16 @@ function render() {
   } else if (!/^#\/(patron|lire)\//.test(hash)) ui.patternBack = null;
   current = route();
   if (current.name !== 'stock') {
+    ui.openFilter = null;
     // Quitter « Mon stock » annule la sélection en cours
     ui.selecting = false;
     ui.selected = new Set();
   }
   const y = window.scrollY;
+  // La rangée de filtres défile de côté, et un toucher redessine l'écran : garder sa position et le bouton actif
+  const chipsX = view.querySelector('.chips:not(.wrap)')?.scrollLeft || 0;
+  const el = view.contains(document.activeElement) ? document.activeElement : null;
+  const focusSel = el?.dataset.key ? `[data-act="${el.dataset.act}"][data-key="${el.dataset.key}"]${el.dataset.value ? `[data-value="${CSS.escape(el.dataset.value)}"]` : ''}` : '';
   try {
     view.innerHTML = current.html();
   } catch (e) {
@@ -62,6 +67,11 @@ function render() {
     else a.removeAttribute('aria-current');
   });
   window.scrollTo(0, hash === lastHash ? y : 0);
+  if (hash === lastHash) {
+    const chips = view.querySelector('.chips:not(.wrap)');
+    if (chips) chips.scrollLeft = chipsX;
+    if (focusSel) view.querySelector(focusSel)?.focus({ preventScroll: true });
+  }
   lastHash = hash;
   hydratePhotos(view);
   Promise.resolve(current.after && current.after()).catch((e) => console.error(e));
