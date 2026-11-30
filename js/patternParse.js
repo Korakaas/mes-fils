@@ -28,6 +28,8 @@ const COLOUR_QTY = /(colou?r|couleur|coloris)\s*([A-Z])\s*[:\-]\s*(\d+(?:[.,]\d+
 // Format français fréquent : une marque (« Scheepjes Catona »), puis une ligne par coloris (« 105 blanc (= B) »),
 // puis « Avec un crochet 2,5 » (taille sans « mm »).
 const COLOUR_CODE = /^(\d{2,4})\s+([\p{L}][\p{L}' -]{1,40}?)\s*(?:\(\s*=?\s*([A-Za-z])\s*\))?\s*$/u;
+// Plusieurs coloris sur la même ligne : « 505 lin, 503 noisette »
+const COLOUR_SEP = /\s*[,;/]\s*|\s+(?:et\s+)?(?=\d{2,4}\s)/;
 const HOOK_FR = /^(?:avec\s+)?(?:un\s+)?crochet\s*(?:n[°o]\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*$/i;
 
 // Listes à puces françaises : « une pelote de marron », « un peu de bleu et de noir »
@@ -41,6 +43,12 @@ const BULLET = /^[●•▪■◦‣·*\-–—]\s/;
 
 const HOOK_AFTER = /(?:crochet|hook|aiguille)[^\d\n]{0,25}(\d+(?:[.,]\d+)?)\s*mm/i;
 const HOOK_BEFORE = /(\d+(?:[.,]\d+)?)\s*mm\s*(?:\(|\[)?[^\n]{0,12}(?:crochet|hook)/i;
+
+/** Les coloris d'une ligne ; liste vide si un seul morceau n'en est pas un. */
+function colourCodes(line) {
+  const hits = line.split(COLOUR_SEP).filter(Boolean).map((part) => part.match(COLOUR_CODE));
+  return hits.every(Boolean) ? hits : [];
+}
 
 function num(s) {
   return parseFloat(String(s).replace(',', '.'));
@@ -246,11 +254,13 @@ function readRows(lines, idxs) {
     if (l.length < 2) continue;
     const bullet = BULLET.test(lines[i]);
     if (!bullet) hint = yarnHintFrom(l) || hint;
-    const code = brand && l.match(COLOUR_CODE);
-    if (code) {
-      const letter = code[3] ? ` (${code[3].toUpperCase()})` : '';
-      const colorName = `${code[1]} ${code[2].trim()}${letter}`;
-      out.push({ kind: 'yarn', label: brand, colorName, colorKey: guessColorKey(code[2]), weightCategory: detectWeight(brand) });
+    const codes = brand ? colourCodes(l) : [];
+    if (codes.length) {
+      for (const code of codes) {
+        const letter = code[3] ? ` (${code[3].toUpperCase()})` : '';
+        const colorName = `${code[1]} ${code[2].trim()}${letter}`;
+        out.push({ kind: 'yarn', label: brand, colorName, colorKey: guessColorKey(code[2]), weightCategory: detectWeight(brand) });
+      }
       fresh = false;
       continue;
     }

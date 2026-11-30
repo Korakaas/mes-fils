@@ -206,3 +206,39 @@ test('patron français à puces : pelotes, petites quantités, fil cité dans l\
   // la phrase d'introduction n'est pas une ligne de fil ; l'aiguille et les ciseaux sont des outils
   assert.equal(r.materials.filter((m) => m.kind === 'accessory').map((m) => m.label).join(), 'Rembourrage');
 });
+
+// Texte lu par l'OCR de l'appli sur la page « Matériel » : plusieurs coloris par ligne
+const CERF = `MATÉRIEL
+
+Ricorumi (pour la base)
+001 blanc
+
+052 brun clair
+
+Avec un crochet 3
+Scheepjes Catona
+
+(pour le personnage)
+
+505 lin, 503 noisette
+
+383 jaune or, 507 chocolat
+Avec un crochet 2,5
+Yeux de sécurité 6mm
+Anneau marqueur
+
+Ouate de rembourrage
+Ciseaux
+
+Aiguille à laine
+
+ABréviation ÉD
+
+Ch : chaînette`;
+
+test('plusieurs coloris sur une même ligne : un fil par coloris, avec la marque', () => {
+  const yarns = parsePattern(CERF).materials.filter((m) => m.kind === 'yarn');
+  assert.deepEqual(yarns.map((y) => y.colorName), ['001 blanc', '052 brun clair', '505 lin', '503 noisette', '383 jaune or', '507 chocolat']);
+  assert.deepEqual(yarns.map((y) => y.colorKey), ['blanc', 'marron', 'beige', 'marron', 'jaune', 'marron']);
+  assert.ok(yarns.slice(2).every((y) => y.label === 'Scheepjes Catona (pour le personnage)'));
+});
