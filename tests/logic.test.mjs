@@ -246,6 +246,11 @@ test('fils connus : Phil Coton 4, Phil Irlandais', () => {
   assert.equal(knownYarn('fil inconnu'), null);
 });
 
+test('fils connus : Ricorumi est un fil Rico Design, Catona un fil Scheepjes', () => {
+  assert.equal(knownYarn('Ricorumi DK').brand, 'Rico Design');
+  assert.equal(knownYarn('Catona').brand, 'Scheepjes');
+});
+
 test('niveau de stock : une pelote entière n\'est jamais « Quasi fini »', () => {
   assert.equal(stockLevel(50).key, 'fini');
   assert.equal(stockLevel(50, { gramsPerSkein: 50 }).key, 'petit');
