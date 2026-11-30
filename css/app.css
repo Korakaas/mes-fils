@@ -205,10 +205,10 @@ button.lot[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0
 /* Place libre sous la grille : le bouton large ne cache pas la dernière rangée */
 .select-space { height: 56px; }
 .select-foot {
-  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; padding: 0 16px;
+  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; padding: 0 16px; display: flex; gap: 10px;
   bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
 }
-.select-foot .btn { box-shadow: 0 6px 18px rgba(164, 74, 101, 0.35); }
+.select-foot .btn { flex: 1; min-width: 0; padding: 0 12px; box-shadow: 0 6px 18px rgba(164, 74, 101, 0.35); }
 .select-foot .btn[disabled] { opacity: 1; background: var(--line-strong); border-color: var(--line-strong); color: var(--muted); box-shadow: none; }
 
 .listrow {

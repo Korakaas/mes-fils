@@ -1,4 +1,4 @@
-// Modification en lot : choisir un champ, sa nouvelle valeur, puis confirmer.
+// Actions en lot sur les fils sélectionnés : modifier un champ ou supprimer, toujours après confirmation.
 
 import * as store from '../store.js';
 import * as L from '../logic.js';
@@ -121,8 +121,43 @@ async function apply(field, value, newBoxName) {
   // Recalculé maintenant : un fil a pu changer ou disparaître depuis l'ouverture (synchro)
   const changed = L.bulkChanges(store.list('yarns'), ids, field, next);
   for (const y of changed) await store.put('yarns', y);
+  endSelection(plural(changed.length, 'fil modifié', 'fils modifiés'));
+}
+
+function endSelection(message) {
   ui.selecting = false;
   ui.selected = new Set();
-  toast(plural(changed.length, 'fil modifié', 'fils modifiés'));
+  toast(message);
   rerender();
+}
+
+// ---------- Suppression ----------
+
+/** `hidden` : combien de fils choisis ne sont pas affichés (recherche ou filtres), à rappeler avant de supprimer. */
+export function openBulkDelete(selected, hidden = 0) {
+  if (!selected.length) return;
+  const chosen = [...selected];
+  const one = chosen.length === 1;
+  const d = data();
+  const used = L.withoutYarns(d.projects, chosen).map((p) => p.name);
+  const text = [
+    hidden ? `Attention : ${plural(hidden, 'fil masqué', 'fils masqués')} par la recherche ou les filtres ${hidden > 1 ? 'sont compris' : 'est compris'}.` : '',
+    one ? 'Il disparaît du stock.' : 'Ils disparaissent du stock.',
+    used.length ? `${one ? 'Il sera aussi retiré' : 'Ils seront aussi retirés'} de ${plural(used.length, 'projet', 'projets')} (${used.join(', ')}), dont le coût changera.` : '',
+    'Cette action est définitive.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  confirmSheet({
+    title: `Supprimer ${plural(chosen.length, 'fil', 'fils')} ?`,
+    text,
+    confirmLabel: 'Supprimer',
+    danger: true,
+    onConfirm: async () => {
+      const present = chosen.filter((id) => store.get('yarns', id));
+      for (const p of L.withoutYarns(store.list('projects'), present)) await store.put('projects', p);
+      for (const id of present) await store.remove('yarns', id);
+      endSelection(plural(present.length, 'fil supprimé', 'fils supprimés'));
+    },
+  });
 }

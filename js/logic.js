@@ -310,6 +310,15 @@ export function toggleAll(selected, visibleIds) {
   return next;
 }
 
+/** Les projets qui utilisent des fils à supprimer, sans ces fils (les originaux ne sont pas modifiés). */
+export function withoutYarns(projects, ids) {
+  const gone = new Set(ids);
+  const used = (s) => (s.allocations || []).some((a) => gone.has(a.yarnId));
+  return projects
+    .filter((p) => !p.deleted && (p.slots || []).some(used))
+    .map((p) => ({ ...p, slots: p.slots.map((s) => (used(s) ? { ...s, allocations: s.allocations.filter((a) => !gone.has(a.yarnId)) } : s)) }));
+}
+
 // ---------- Choisir un fil ----------
 
 export function matchesFilters(y, f = {}) {

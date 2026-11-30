@@ -7,7 +7,7 @@ import {
   safeHttpUrl, safeServerUrl, safeBlobType, resetAppShell,
   remainingGrams, metersFromGrams, stockLevel, reservedGrams, availableGrams, needGrams, withMargin,
   slotStatus, projectStatus, candidatesForSlot, scrapsCandidates, allocateAcross, finishConsumption, projectCost, reservesYarns,
-  BULK_FIELDS, parseBulkValue, bulkChanges, toggleAll,
+  BULK_FIELDS, parseBulkValue, bulkChanges, toggleAll, withoutYarns,
 } from '../js/logic.js';
 
 const phil = { id: 'phil', name: 'Phil Coton 4', skeins: 20, gramsPerSkein: 50, metersPerSkein: 85, usedGrams: 233, weightCategory: 'Worsted', material: 'Coton', inStock: true, price: 3.99 };
@@ -314,4 +314,21 @@ test('la version affichée dans les Réglages est celle de sw.js', () => {
   const shown = /Mes fils · version (\d+)/.exec(read('js/views/settings.js'))?.[1];
   assert.ok(sw, 'VERSION introuvable dans sw.js');
   assert.equal(shown, sw);
+});
+
+test('suppression de fils : ils sont retirés des projets, seuls les projets touchés sont renvoyés', () => {
+  const projects = [
+    { id: 'p1', name: 'A', slots: [{ id: 's1', allocations: [{ yarnId: 'a', grams: 10 }, { yarnId: 'k', grams: 20 }] }, { id: 's2' }] },
+    { id: 'p2', name: 'B', slots: [{ id: 's3', allocations: [{ yarnId: 'k', grams: 5 }] }] },
+    { id: 'p3', name: 'C' },
+    { id: 'p4', name: 'D', deleted: true, slots: [{ id: 's4', allocations: [{ yarnId: 'a', grams: 1 }] }] },
+    { id: 'p5', name: 'E', status: 'termine', slots: [{ id: 's5', allocations: [{ yarnId: 'b', grams: 1 }] }] },
+  ];
+  const out = withoutYarns(projects, ['a', 'b']);
+  assert.deepEqual(out, [
+    { id: 'p1', name: 'A', slots: [{ id: 's1', allocations: [{ yarnId: 'k', grams: 20 }] }, { id: 's2' }] },
+    { id: 'p5', name: 'E', status: 'termine', slots: [{ id: 's5', allocations: [] }] },
+  ]);
+  assert.equal(projects[0].slots[0].allocations.length, 2);
+  assert.deepEqual(withoutYarns(projects, []), []);
 });

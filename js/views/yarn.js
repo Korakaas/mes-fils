@@ -116,10 +116,7 @@ actions['yarn.delete'] = (el) => {
     confirmLabel: 'Supprimer',
     danger: true,
     onConfirm: async () => {
-      for (const p of store.list('projects')) {
-        const slots = (p.slots || []).map((s) => ({ ...s, allocations: (s.allocations || []).filter((a) => a.yarnId !== id) }));
-        if (JSON.stringify(slots) !== JSON.stringify(p.slots)) await store.put('projects', { ...p, slots });
-      }
+      for (const p of L.withoutYarns(store.list('projects'), [id])) await store.put('projects', p);
       await store.remove('yarns', id);
       toast('Fil supprimé');
       go('#/');

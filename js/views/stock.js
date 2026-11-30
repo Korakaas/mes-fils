@@ -1,7 +1,7 @@
 import * as L from '../logic.js';
 import { ui, actions, inputs, esc, icons, photoAttrs, hydratePhotos, data, emptyState, optionsSheet, plural, go, rerender } from '../ctx.js';
 import * as sync from '../sync.js';
-import { openBulkEdit } from './bulk.js';
+import { openBulkEdit, openBulkDelete } from './bulk.js';
 
 const SORTS = [
   { value: 'recent', label: 'Ajoutés récemment' },
@@ -53,20 +53,26 @@ function selectedIds(d) {
   return [...ui.selected].filter((id) => d.yarnsById[id]);
 }
 
+/** Les fils cochés que la recherche ou les filtres n'affichent pas. */
+function hiddenIds(d) {
+  const shown = new Set(filterYarns(d).map((y) => y.id));
+  return selectedIds(d).filter((id) => !shown.has(id));
+}
+
 function selectBarHtml(d) {
   const ids = selectedIds(d);
   const visible = filterYarns(d).map((y) => y.id);
-  const shown = new Set(visible);
-  const hidden = ids.filter((id) => !shown.has(id)).length;
+  const hidden = hiddenIds(d).length;
   const count = ids.length ? plural(ids.length, 'sélectionné', 'sélectionnés') : 'Aucun fil sélectionné';
   const allShown = visible.length > 0 && visible.every((id) => ui.selected.has(id));
   return `<span class="count" role="status">${count}${hidden ? `<small>dont ${plural(hidden, 'masqué', 'masqués')} par la recherche ou les filtres</small>` : ''}</span>
     ${visible.length ? `<button type="button" class="linkbtn" data-act="stock.selectAll">${allShown ? 'Tout désélectionner' : 'Tout sélectionner'}</button>` : ''}`;
 }
 
-function editButtonHtml(d) {
+function selectButtonsHtml(d) {
   const n = selectedIds(d).length;
-  return `<button type="button" class="btn primary block" data-act="stock.edit" ${n ? '' : 'disabled'}>Modifier${n ? ` (${n})` : ''}</button>`;
+  const button = (kind, act, label) => `<button type="button" class="btn ${kind}" data-act="${act}" ${n ? '' : 'disabled'}>${label}${n ? ` (${n})` : ''}</button>`;
+  return `${button('danger', 'stock.delete', 'Supprimer')}${button('primary', 'stock.edit', 'Modifier')}`;
 }
 
 /** Met à jour compteur et boutons sans redessiner la grille (les photos ne clignotent pas). */
@@ -76,7 +82,7 @@ function paintSelection() {
   const bar = document.getElementById('select-bar');
   const foot = document.getElementById('select-foot');
   if (bar) bar.innerHTML = selectBarHtml(d);
-  if (foot) foot.innerHTML = editButtonHtml(d);
+  if (foot) foot.innerHTML = selectButtonsHtml(d);
   document.querySelectorAll('#stock-list [data-act="stock.pick"]').forEach((el) => {
     el.setAttribute('aria-pressed', String(ui.selected.has(el.dataset.id)));
   });
@@ -117,7 +123,7 @@ export function renderStock() {
     <div id="stock-list">${listHtml(d)}</div>
     ${
       ui.selecting
-        ? `<div class="select-space"></div><div class="select-foot" id="select-foot">${editButtonHtml(d)}</div>`
+        ? `<div class="select-space"></div><div class="select-foot" id="select-foot">${selectButtonsHtml(d)}</div>`
         : `<a class="fab" href="#/fil/nouveau">${icons.plus}Ajouter un fil</a>`
     }`;
 }
@@ -141,6 +147,11 @@ actions['stock.selectAll'] = () => {
 };
 
 actions['stock.edit'] = () => openBulkEdit(selectedIds(data()));
+
+actions['stock.delete'] = () => {
+  const d = data();
+  openBulkDelete(selectedIds(d), hiddenIds(d).length);
+};
 
 actions['stock.reset'] = () => {
   ui.filters = { weights: [], materials: [], colors: [], boxes: [] };
