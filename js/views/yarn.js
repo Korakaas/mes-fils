@@ -252,6 +252,7 @@ actions['yarnform.photo'] = async () => {
   const btn = document.getElementById('yarn-photo-btn');
   btn.style.backgroundImage = `url("${draft.photoUrl}")`;
   btn.style.color = '#fff';
+  document.getElementById('yarn-form').dataset.dirty = '1';
 };
 
 actions['yarnform.newbox'] = () => {

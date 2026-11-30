@@ -1,6 +1,6 @@
 // Calendrier : début, fin et date limite de chaque projet, sur un mois.
 import * as L from '../logic.js';
-import { ui, actions, esc, icons, data, rerender, emptyState } from '../ctx.js';
+import { ui, actions, esc, icons, topbar, data, rerender, emptyState } from '../ctx.js';
 
 const WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const TYPE_LABEL = { start: 'Début', end: 'Fin', deadline: 'Date limite' };
@@ -68,7 +68,7 @@ export function renderCalendar() {
   const late = events.filter((e) => e.type === 'deadline' && !e.done && e.date < today && projects.find((p) => p.id === e.projectId && p.status !== 'abandonne'));
   const hasAny = events.length > 0;
   return `
-    <div class="topbar"><h1>Calendrier</h1></div>
+    ${topbar('Calendrier')}
     <div class="calnav"><button type="button" class="iconbtn" data-act="cal.prev" aria-label="Mois précédent">‹</button>
       <div class="calmonth" aria-live="polite">${esc(title)}</div>
       <button type="button" class="iconbtn" data-act="cal.next" aria-label="Mois suivant">›</button></div>

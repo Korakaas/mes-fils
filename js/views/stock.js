@@ -1,5 +1,5 @@
 import * as L from '../logic.js';
-import { ui, actions, inputs, esc, icons, photoAttrs, hydratePhotos, data, emptyState, optionsSheet, plural, go, rerender } from '../ctx.js';
+import { ui, actions, inputs, esc, icons, topbar, photoAttrs, hydratePhotos, data, emptyState, optionsSheet, plural, go, rerender } from '../ctx.js';
 import * as sync from '../sync.js';
 import { openBulkEdit, openBulkDelete } from './bulk.js';
 
@@ -105,9 +105,7 @@ export function renderStock() {
   const anyFilter = ui.filters.weights.length + ui.filters.materials.length + ui.filters.colors.length + ui.filters.boxes.length + (ui.showEmpty ? 1 : 0) > 0;
   const st = sync.getState();
   return `
-    <div class="topbar"><h1>Mon stock</h1>
-      ${d.yarns.length ? `<button type="button" class="linkbtn" data-act="stock.select">${ui.selecting ? 'Annuler' : 'Sélectionner'}</button>` : ''}
-      <a class="iconbtn" href="#/reglages" aria-label="Réglages">${icons.gear}</a></div>
+    ${topbar('Mon stock', { right: d.yarns.length ? `<button type="button" class="linkbtn" data-act="stock.select">${ui.selecting ? 'Annuler' : 'Sélectionner'}</button>` : '' })}
     <div class="search"><label class="sr" for="stock-search">Chercher un fil</label>${icons.search}
       <input id="stock-search" type="search" placeholder="Chercher un fil" value="${esc(ui.search)}" data-input="stock.search" autocomplete="off"></div>
     <div class="chips" role="group" aria-label="Filtres">

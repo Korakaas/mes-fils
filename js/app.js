@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import * as sync from './sync.js';
-import { ui, actions, inputs, submits, setRenderer, hydratePhotos, paintOverlay, confirmSheet, toast, icons, esc } from './ctx.js';
+import { ui, actions, inputs, submits, setRenderer, hydratePhotos, paintOverlay, confirmSheet, toast, icons, esc, formsState } from './ctx.js';
 import { renderStock } from './views/stock.js';
 import { renderYarn, renderYarnForm, afterYarnForm } from './views/yarn.js';
 import { renderPatterns, renderPatternNew, renderPatternEditor, renderReader, afterReader, afterPatterns } from './views/patterns.js';
@@ -38,7 +38,9 @@ let current = route();
 
 function render() {
   const hash = location.hash || '#/';
-  if (!/^#\/(patron|lire)\//.test(hash)) ui.patternBack = null;
+  if (hash === '#/reglages') {
+    if (lastHash && lastHash !== hash) ui.settingsBack = lastHash;
+  } else if (!/^#\/(patron|lire)\//.test(hash)) ui.patternBack = null;
   current = route();
   if (current.name !== 'stock') {
     // Quitter « Mon stock » annule la sélection en cours
@@ -52,6 +54,7 @@ function render() {
     console.error(e);
     view.innerHTML = `<div class="empty">${icons.alert}<p>Un écran n’a pas pu s’afficher : ${esc(e.message)}</p><a class="btn" href="#/">Retour au stock</a></div>`;
   }
+  ui.formsAtRender = formsState(view);
   view.classList.toggle('no-nav', !current.nav);
   nav.hidden = !current.nav;
   nav.querySelectorAll('a').forEach((a) => {

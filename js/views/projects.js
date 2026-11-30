@@ -42,7 +42,7 @@ export function renderProjects() {
     })
     .join('');
   return `
-    <div class="topbar"><h1>Mes projets</h1></div>
+    ${topbar('Mes projets')}
     <div class="chips" role="group" aria-label="Filtrer par statut">${chips}</div>
     ${list.length ? `<div class="stack">${rows}</div>` : emptyState(icons.folder, d.projects.length ? 'Aucun projet avec ce statut.' : 'Pas encore de projet. Importe un patron (PDF ou photos) pour en démarrer un.', '<a class="btn primary" href="#/projet/nouveau">Nouveau projet</a>')}
     ${d.patterns.length ? `<p style="text-align:center;margin:18px 0 0"><a class="linkbtn" href="#/patrons">Mes patrons enregistrés (${d.patterns.length})</a></p>` : ''}

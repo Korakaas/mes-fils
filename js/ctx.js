@@ -10,6 +10,8 @@ export const ui = {
   showEmpty: false,
   selecting: false, // « Mon stock » : mode sélection pour la modification en lot
   selected: new Set(),
+  settingsBack: null, // page d'où les Réglages ont été ouverts
+  formsAtRender: '', // formulaires tels qu'affichés, pour repérer les saisies non enregistrées
   sheet: null,
   toast: '',
   lightbox: null,
@@ -69,7 +71,7 @@ export const icons = {
   chev: P('<path d="M9 5l7 7-7 7"/>'),
   plus: P('<path d="M12 5v14M5 12h14"/>'),
   search: P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
-  gear: P('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'),
+  gear: P('<circle cx="12" cy="12" r="3.2"/><path d="M10.1 4.9L10.5 2.5L13.5 2.5L13.9 4.9L15.7 5.7L17.6 4.2L19.8 6.4L18.3 8.3L19.1 10.1L21.5 10.5L21.5 13.5L19.1 13.9L18.3 15.7L19.8 17.6L17.6 19.8L15.7 18.3L13.9 19.1L13.5 21.5L10.5 21.5L10.1 19.1L8.4 18.3L6.4 19.8L4.2 17.6L5.7 15.6L4.9 13.9L2.5 13.5L2.5 10.5L4.9 10.1L5.7 8.4L4.2 6.4L6.4 4.2L8.3 5.7z"/>'),
   camera: P('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   check: P('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
   alert: P('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
@@ -84,11 +86,21 @@ export const icons = {
 
 // ---------- Composants ----------
 
-export function topbar(title, { backHref = null, right = '' } = {}) {
+/** En-tête commun à toutes les pages ; le bouton Réglages y est toujours, sauf dans les Réglages. */
+export function topbar(title, { backHref = null, right = '', gear = true } = {}) {
   const b = backHref
-    ? `<a class="iconbtn" href="${backHref}" aria-label="Retour">${icons.back}</a>`
+    ? `<a class="iconbtn" href="${esc(backHref)}" aria-label="Retour">${icons.back}</a>`
     : '';
-  return `<div class="topbar">${b}<h1>${esc(title)}</h1>${right}</div>`;
+  const g = gear ? `<a class="iconbtn" href="#/reglages" aria-label="Réglages" data-act="nav.settings">${icons.gear}</a>` : '';
+  // Retour, action et engrenage : le titre est réduit pour ne pas couper les mots
+  return `<div class="topbar${backHref && right ? ' tight' : ''}">${b}<h1>${esc(title)}</h1>${right}${g}</div>`;
+}
+
+/** Contenu des formulaires d'un écran (`data-dirty` signale ce qui n'est pas un champ, comme une photo choisie). */
+export function formsState(root) {
+  return JSON.stringify(
+    [...root.querySelectorAll('form')].map((f) => [f.dataset.dirty || '', ...[...new FormData(f)].map(([k, v]) => [k, typeof v === 'string' ? v : ''])]),
+  );
 }
 
 export function pill(kind, text) {
@@ -232,6 +244,19 @@ export function paintOverlay() {
     input.select && input.select();
   }
 }
+
+// Ouvrir les Réglages ne doit pas faire perdre une saisie sans prévenir
+actions['nav.settings'] = (el, ev) => {
+  if (formsState(document.getElementById('view')) === ui.formsAtRender) return;
+  ev.preventDefault();
+  confirmSheet({
+    title: 'Quitter sans enregistrer ?',
+    text: 'Ce que tu as saisi sur cette page sera perdu.',
+    confirmLabel: 'Quitter',
+    danger: true,
+    onConfirm: () => go('#/reglages'),
+  });
+};
 
 // Actions communes aux feuilles
 actions['sheet.close'] = () => closeSheet();

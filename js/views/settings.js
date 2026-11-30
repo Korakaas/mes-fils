@@ -1,7 +1,7 @@
 import * as store from '../store.js';
 import * as sync from '../sync.js';
 import * as L from '../logic.js';
-import { actions, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, rerender, numStr, toNum, pickFile } from '../ctx.js';
+import { ui, actions, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, rerender, numStr, toNum, pickFile } from '../ctx.js';
 
 function syncSummary(st) {
   if (!st.config) return { kind: 'info', text: 'Synchro désactivée : les données restent sur cet appareil.' };
@@ -26,7 +26,7 @@ export function renderSettings() {
     })
     .join('');
   return `
-    ${topbar('Réglages', { backHref: '#/' })}
+    ${topbar('Réglages', { backHref: ui.settingsBack || '#/', gear: false })}
     <div class="section"><h2>Calculs</h2>
       <form data-submit="settings.save" class="card stack">
         <div class="row">

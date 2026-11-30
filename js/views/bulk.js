@@ -70,7 +70,7 @@ actions['bulk.newBox'] = () => {
 function costWarning(changed) {
   const touched = new Set(changed.map((y) => y.id));
   const count = data().projects.filter((p) => (p.slots || []).some((s) => (s.allocations || []).some((a) => touched.has(a.yarnId)))).length;
-  return count ? ` Le coût de ${plural(count, 'projet', 'projets')} sera recalculé.` : '';
+  return count ? ` Le coût ${count > 1 ? `de ${count} projets` : 'd’un projet'} sera recalculé.` : '';
 }
 
 function confirmChange(field, raw, newBoxName = '') {
@@ -143,7 +143,7 @@ export function openBulkDelete(selected, hidden = 0) {
   const text = [
     hidden ? `Attention : ${plural(hidden, 'fil masqué', 'fils masqués')} par la recherche ou les filtres ${hidden > 1 ? 'sont compris' : 'est compris'}.` : '',
     one ? 'Il disparaît du stock.' : 'Ils disparaissent du stock.',
-    used.length ? `${one ? 'Il sera aussi retiré' : 'Ils seront aussi retirés'} de ${plural(used.length, 'projet', 'projets')} (${used.join(', ')}), dont le coût changera.` : '',
+    used.length ? `${one ? 'Il sera aussi retiré' : 'Ils seront aussi retirés'} ${used.length > 1 ? `de ${used.length} projets (${used.join(', ')}), dont le coût changera` : `du projet « ${used[0]} », dont le coût changera`}.` : '',
     'Cette action est définitive.',
   ]
     .filter(Boolean)
