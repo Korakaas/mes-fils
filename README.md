@@ -13,7 +13,7 @@ retrouver la même chose sur l'ordinateur.
 - **Projets** : un projet = un patron + des fils choisis. L'appli calcule le besoin avec marge (10 %, réglable), propose les fils en stock suffisants ou à combiner, réserve les fils, et indique « Assez / Il manque / À choisir ».
 - **En pause** : un interrupteur par projet décide si les fils restent réservés.
 - **Fin de projet** : tu pèses ce qui reste ; un reste de moins de 20 g sort du stock (seuil réglable). Coût du projet calculé avec le prix des fils.
-- **Sauvegarde** JSON, données d'exemple, tout effacer : dans Réglages.
+- **Sauvegarde** JSON, tout effacer : dans Réglages.
 
 ## Mise en route
 

@@ -1,7 +1,6 @@
 import * as store from '../store.js';
 import * as sync from '../sync.js';
 import * as L from '../logic.js';
-import { loadDemo } from '../demo.js';
 import { actions, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, rerender, numStr, toNum, pickFile } from '../ctx.js';
 
 function syncSummary(st) {
@@ -53,9 +52,7 @@ export function renderSettings() {
       <p class="hint" style="margin-top:6px">Ouvre le lien de connexion sur ton autre appareil pour le relier sans rien retaper.</p></div>
     <div class="section"><h2>Sauvegarde</h2><div class="stack">
       <button type="button" class="btn block" data-act="settings.export">Télécharger une sauvegarde</button>
-      <button type="button" class="btn block" data-act="settings.import">Restaurer une sauvegarde</button></div></div>
-    <div class="section"><h2>Essayer l’appli</h2><div class="stack">
-      <button type="button" class="btn block" data-act="settings.demo">Ajouter des fils et projets d’exemple</button>
+      <button type="button" class="btn block" data-act="settings.import">Restaurer une sauvegarde</button>
       <button type="button" class="linkbtn" style="color:var(--bad)" data-act="settings.wipe">Tout effacer sur cet appareil</button></div></div>
     ${store.isMemoryOnly() ? `<div class="banner warn" style="margin-top:14px">${icons.alert}<span>Le stockage de ce navigateur est bloqué : les données seront perdues à la fermeture.</span></div>` : ''}
     <button type="button" class="btn block" style="margin-top:18px" data-act="settings.refresh">Mettre à jour l’appli</button>
@@ -191,12 +188,6 @@ actions['settings.refresh'] = async () => {
     /* on recharge quand même */
   }
   location.reload();
-};
-
-actions['settings.demo'] = async () => {
-  await loadDemo();
-  toast('Exemples ajoutés');
-  go('#/');
 };
 
 actions['settings.wipe'] = () => {
