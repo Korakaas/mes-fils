@@ -242,3 +242,13 @@ test('plusieurs coloris sur une même ligne : un fil par coloris, avec la marque
   assert.deepEqual(yarns.map((y) => y.colorKey), ['blanc', 'marron', 'beige', 'marron', 'jaune', 'marron']);
   assert.ok(yarns.slice(2).every((y) => y.label === 'Scheepjes Catona (pour le personnage)'));
 });
+
+test('épaisseur remplie pour un fil connu de l\'appli', () => {
+  const yarns = parsePattern(CERF).materials.filter((m) => m.kind === 'yarn');
+  assert.deepEqual(yarns.map((y) => y.weightCategory), ['DK', 'DK', 'Fingering', 'Fingering', 'Fingering', 'Fingering']);
+});
+
+test('une épaisseur écrite dans le patron passe avant celle du fil connu', () => {
+  const r = parsePattern('Matériel\n- Fil Catona version DK : 50 g\n- Fil inconnu rouge : 20 g');
+  assert.deepEqual(r.materials.map((y) => y.weightCategory), ['DK', '']);
+});

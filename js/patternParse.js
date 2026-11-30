@@ -1,7 +1,7 @@
 // Lecture du matériel dans le texte d'un patron (français ou anglais).
 // Heuristique : le résultat est toujours relu et corrigé par l'utilisatrice avant d'être enregistré.
 
-import { WEIGHTS } from './logic.js';
+import { WEIGHTS, guessWeightCategory } from './logic.js';
 
 const SECTION_START = /^(mat[ée]riel|mat[ée]riaux|fournitures|ce qu'il vous faut|vous aurez besoin|materials?|supplies|you(?:'ll| will) need|what you need|items? (?:used|needed)|notions|yarn(?: and colou?rs?)?)\b/i;
 const SECTION_END = /^(important|attention|astuce|tips?|level|niveau|abr[ée]viations?|abbreviations?|explications?|instructions?|consignes?|[ée]chantillon|gauge|tension|dimensions?|taille|finished size|notes?|patron|pattern|montage|tête|head|body|corps|rang|rnd|round|row|étape|step|partie|part)\b/i;
@@ -352,6 +352,8 @@ export function parsePattern(text) {
     materials = materials.filter((m) => m.kind !== 'yarn' || hasQty(m));
   }
   materials = dedupe(materials);
+  // Épaisseur non écrite dans le patron : celle du fil connu, d'après son nom
+  for (const y of materials) if (y.kind === 'yarn' && !y.weightCategory) y.weightCategory = guessWeightCategory(y.label);
 
   // Plusieurs tailles dans le patron : une version par taille, plus celle de la section « fils »
   const baseLabels = {};
