@@ -2,10 +2,11 @@ import * as store from '../store.js';
 import * as L from '../logic.js';
 import { shrinkImage } from '../media.js';
 import { slotsFromPattern } from './patterns.js';
+import { weightForKnownYarn } from '../patternParse.js';
 import { filterChip, filterPanel } from '../filters.js';
 import {
   ui, actions, inputs, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, optionsSheet, openSheet, closeSheet, pickFile, patternFiles, toNum, numStr,
-  yarnTitle, emptyState, photoAttrs, hydratePhotos, rerender, switchRow, paintOverlay,
+  yarnTitle, emptyState, photoAttrs, hydratePhotos, rerender, switchRow, paintOverlay, suggestWeight,
 } from '../ctx.js';
 
 const STATUS_KIND = { envie: 'soft', en_cours: 'info', en_pause: 'warn', abandonne: 'bad', termine: 'good', offert: 'good' };
@@ -377,7 +378,7 @@ actions['project.addSlot'] = () => {
     hint: 'ex. Fil beige pour le corps',
     onConfirm: async (label) => {
       const p = currentProject();
-      const slot = { id: L.uid(), kind: 'yarn', label: label || 'Fil', weightCategory: '', grams: null, meters: null, skeins: null, skeinGrams: null, skeinMeters: null, allocations: [] };
+      const slot = { id: L.uid(), kind: 'yarn', label: label || 'Fil', weightCategory: weightForKnownYarn(label), grams: null, meters: null, skeins: null, skeinGrams: null, skeinMeters: null, allocations: [] };
       await saveProject({ slots: [...(p.slots || []), slot] });
       go(`#/projet/${p.id}/choisir/${slot.id}`);
     },
@@ -392,7 +393,7 @@ actions['project.slotMenu'] = (el) => {
     title: 'Modifier la ligne',
     html: `<h2>Modifier la ligne</h2>
       <form data-submit="project.saveSlot" data-slot="${esc(s.id)}" class="stack">
-        <div class="field"><label for="s-label">Description</label><input id="s-label" name="label" type="text" value="${esc(s.label || '')}"></div>
+        <div class="field"><label for="s-label">Description</label><input id="s-label" name="label" type="text" value="${esc(s.label || '')}" data-input="project.slotLabel"></div>
         <div class="field"><label for="s-colorname">Coloris</label><input id="s-colorname" name="colorName" type="text" value="${esc(s.colorName || '')}" placeholder="ex. 001 blanc"></div>
         <div class="field"><label for="s-weight">Épaisseur</label><select id="s-weight" name="weightCategory"><option value="">Peu importe</option>${L.WEIGHTS.map((w) => `<option ${s.weightCategory === w ? 'selected' : ''}>${w}</option>`).join('')}</select></div>
         <label class="chk"><input type="checkbox" name="scraps" ${s.scraps ? 'checked' : ''}><span>Petite quantité : un reste de pelote suffit</span></label>
@@ -402,6 +403,8 @@ actions['project.slotMenu'] = (el) => {
       </form>`,
   });
 };
+
+inputs['project.slotLabel'] = (el) => suggestWeight(el.form.elements.weightCategory, el.value);
 
 submits['project.saveSlot'] = async (form) => {
   const v = Object.fromEntries(new FormData(form));

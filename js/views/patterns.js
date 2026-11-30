@@ -4,7 +4,7 @@ import * as L from '../logic.js';
 import { parsePattern, applyVariant } from '../patternParse.js';
 import { extractPdfText, renderPdf, shrinkImage, trimScreenshot, ocrImages } from '../media.js';
 import {
-  ui, actions, inputs, submits, esc, icons, topbar, data, go, toast, confirmSheet, pickFile, pickFiles, patternFiles, toastHold, toNum, numStr, yarnTitle, emptyState, photoAttrs, hydratePhotos, rerender,
+  ui, actions, inputs, submits, esc, icons, topbar, data, go, toast, confirmSheet, pickFile, pickFiles, patternFiles, toastHold, toNum, numStr, yarnTitle, emptyState, photoAttrs, hydratePhotos, rerender, suggestWeight,
 } from '../ctx.js';
 
 // ---------- Liste ----------
@@ -323,6 +323,7 @@ function currentPatternFromForm(form, base) {
 inputs['pattern.row'] = (el) => {
   const row = el.closest('[data-row]');
   if (!row) return;
+  if (el.name === 'label') suggestWeight(row.querySelector('select[name="weightCategory"]'), el.value);
   const m = collectRows({ querySelectorAll: () => [row] })[0];
   const box = row.querySelector('[data-suggest]');
   if (box && m.kind === 'yarn') box.innerHTML = suggestHtml(m, data());

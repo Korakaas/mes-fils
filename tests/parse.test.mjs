@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyVariant, parsePattern, parseQuantities, detectWeight, guessColorKey } from '../js/patternParse.js';
+import { applyVariant, parsePattern, parseQuantities, detectWeight, guessColorKey, weightForKnownYarn } from '../js/patternParse.js';
 
 const FR = `Mushroom Guy
 Amigurumi au crochet
@@ -206,3 +206,51 @@ test('patron français à puces : pelotes, petites quantités, fil cité dans l\
   // la phrase d'introduction n'est pas une ligne de fil ; l'aiguille et les ciseaux sont des outils
   assert.equal(r.materials.filter((m) => m.kind === 'accessory').map((m) => m.label).join(), 'Rembourrage');
 });
+
+test('fil connu : épaisseur proposée, celle écrite dans la description passe avant', () => {
+  assert.equal(weightForKnownYarn('Scheepjes Catona'), 'Fingering');
+  assert.equal(weightForKnownYarn('Ricorumi (pour la base)'), 'DK');
+  assert.equal(weightForKnownYarn('Ricorumi Sport'), 'Sport');
+  assert.equal(weightForKnownYarn('Phil Coton 4,5'), '');
+  // hors liste des fils connus : rien à proposer pendant la saisie
+  assert.equal(weightForKnownYarn('Coton worsted'), '');
+  assert.equal(weightForKnownYarn(''), '');
+});
+
+test('lecture d’un patron : les fils connus reçoivent leur épaisseur', () => {
+  const r = parsePattern(`Matériel
+Ricorumi (pour la base)
+001 blanc
+Scheepjes Catona
+105 blanc
+Fil Catona DK rouge : 20 g`);
+  assert.deepEqual(r.materials.filter((m) => m.kind === 'yarn' && m.grams).map((y) => y.weightCategory), ['DK']);
+  const all = parsePattern(`Matériel
+Ricorumi (pour la base)
+001 blanc
+Scheepjes Catona
+105 blanc`);
+  assert.deepEqual(all.materials.map((y) => y.weightCategory), ['DK', 'Fingering']);
+});
+
+test('lecture d’un patron : une ligne générique « Catona » donne son épaisseur aux lignes chiffrées', () => {
+  const r = parsePattern(`Matériel
+- Fil Scheepjes Catona
+- Fil blanc : 25 g
+- Fil rouge : 16 g`);
+  assert.deepEqual(r.materials.filter((m) => m.kind === 'yarn').map((y) => [y.grams, y.weightCategory]), [[25, 'Fingering'], [16, 'Fingering']]);
+});
+
+test('lecture d’un patron à plusieurs tailles : le fil connu cité pour la version est repris', () => {
+  const r = parsePattern(`Items used:
+Small: 10cm (4 inches)
+Ricorumi with 2.5mm hook
+Colour A: 16g Colour B: 7g
+Big: 30cm (12 inches)
+Big Yarn with 5mm hook
+Colour A: 160g Colour B: 70g`);
+  const weights = (name) => r.variants.find((v) => v.name.startsWith(name)).yarns.map((y) => y.weightCategory);
+  assert.deepEqual(weights('Small'), ['DK', 'DK']);
+  assert.deepEqual(weights('Big'), ['', '']);
+});
+

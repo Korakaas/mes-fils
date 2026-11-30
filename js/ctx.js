@@ -2,6 +2,7 @@
 
 import * as store from './store.js';
 import * as L from './logic.js';
+import { weightForKnownYarn } from './patternParse.js';
 
 export const ui = {
   search: '',
@@ -353,6 +354,13 @@ export function pickFile({ accept, capture = false, multiple = false }) {
     input.addEventListener('cancel', onCancel);
     input.click();
   });
+}
+
+/** Fil connu cité dans une description : propose son épaisseur dans la liste, sans toucher à un choix fait à la main. */
+export function suggestWeight(select, label) {
+  if (!select || (select.value && select.value !== select.dataset.auto)) return;
+  select.value = weightForKnownYarn(label);
+  select.dataset.auto = select.value;
 }
 
 export function readForm(form) {

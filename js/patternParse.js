@@ -1,7 +1,7 @@
 // Lecture du matériel dans le texte d'un patron (français ou anglais).
 // Heuristique : le résultat est toujours relu et corrigé par l'utilisatrice avant d'être enregistré.
 
-import { WEIGHTS } from './logic.js';
+import { WEIGHTS, guessWeightCategory } from './logic.js';
 
 const SECTION_START = /^(mat[ée]riel|mat[ée]riaux|fournitures|ce qu'il vous faut|vous aurez besoin|materials?|supplies|you(?:'ll| will) need|what you need|items? (?:used|needed)|notions|yarn(?: and colou?rs?)?)\b/i;
 const SECTION_END = /^(important|attention|astuce|tips?|level|niveau|abr[ée]viations?|abbreviations?|explications?|instructions?|consignes?|[ée]chantillon|gauge|tension|dimensions?|taille|finished size|notes?|patron|pattern|montage|tête|head|body|corps|rang|rnd|round|row|étape|step|partie|part)\b/i;
@@ -72,6 +72,12 @@ export function guessColorKey(text) {
 export function detectWeight(line) {
   for (const [re, name] of WEIGHT_WORDS) if (re.test(line)) return name;
   return '';
+}
+
+/** Épaisseur à proposer quand la description cite un fil connu ; une épaisseur écrite (« DK ») passe avant la liste. */
+export function weightForKnownYarn(label) {
+  const known = guessWeightCategory(label);
+  return known ? detectWeight(String(label)) || known : '';
 }
 
 export function parseQuantities(rawLine) {
@@ -179,10 +185,11 @@ function readVariants(lines, baseLabels) {
     }
     const yarns = hits.map((h) => {
       const letter = h[2].toUpperCase();
+      const label = baseLabels[letter] || `Couleur ${letter}`;
       return {
         kind: 'yarn',
-        label: baseLabels[letter] || `Couleur ${letter}`,
-        weightCategory: '',
+        label,
+        weightCategory: weightForKnownYarn(label) || weightForKnownYarn(yarnName),
         grams: num(h[3]),
       };
     });
@@ -333,11 +340,14 @@ export function parsePattern(text) {
   const hasQty = (y) => y.grams || y.meters || y.skeins || y.scraps;
   const yarns = materials.filter((m) => m.kind === 'yarn');
   const sized = yarns.filter(hasQty);
+  const generic = sized.length ? yarns.filter((y) => !hasQty(y)) : [];
+  const fill = (list, w) => list.forEach((y) => { if (!y.weightCategory) y.weightCategory = w; });
+  // Priorité : l'épaisseur écrite dans le patron, puis le fil connu de la ligne, puis celui de la ligne générique
+  fill(sized, generic.map((g) => g.weightCategory).find(Boolean) || '');
+  yarns.forEach((y) => fill([y], guessWeightCategory(y.label)));
+  fill(sized, generic.map((g) => guessWeightCategory(g.label)).find(Boolean) || '');
   let baseName = '';
-  if (sized.length && yarns.length > sized.length) {
-    const generic = yarns.filter((y) => !hasQty(y));
-    const w = generic.map((g) => g.weightCategory).find(Boolean);
-    if (w) sized.forEach((y) => { if (!y.weightCategory) y.weightCategory = w; });
+  if (generic.length) {
     baseName = generic[generic.length - 1].label;
     materials = materials.filter((m) => m.kind !== 'yarn' || hasQty(m));
   }
