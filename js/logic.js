@@ -22,7 +22,7 @@ const KNOWN_YARNS = [
   [/phil(?:dar)?\s*coton\s*4(?![\d,.])|coton\s*4(?![\d,.]).*phildar/i, { weightCategory: 'DK', material: 'Coton', brand: 'Phildar', gramsPerSkein: 50, metersPerSkein: 85 }],
   [/phil(?:dar)?\s*irlandais/i, { weightCategory: 'Aran', material: 'Mélange', brand: 'Phildar', gramsPerSkein: 50, metersPerSkein: 100 }],
   [/\bcatona\b/i, { weightCategory: 'Fingering', material: 'Coton', brand: 'Scheepjes' }],
-  [/\bricorumi\b/i, { weightCategory: 'DK', material: 'Coton', brand: 'Scheepjes' }],
+  [/\bricorumi\b/i, { weightCategory: 'DK', material: 'Coton', brand: 'Rico Design' }],
 ];
 
 export function knownYarn(name) {

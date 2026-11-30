@@ -230,6 +230,7 @@ test('épaisseur devinée d\'après le nom du fil', () => {
   assert.equal(guessWeightCategory('Phildar Coton 3'), 'Sport');
   assert.equal(guessWeightCategory('Scheepjes Catona'), 'Fingering');
   assert.equal(guessWeightCategory('Ricorumi DK'), 'DK');
+  assert.equal(knownYarn('Ricorumi DK').brand, 'Rico Design');
   assert.equal(guessWeightCategory('Phil Coton 5'), '');
   assert.equal(guessWeightCategory(''), '');
   assert.deepEqual(WEIGHT_GUIDE.map((r) => r[0]), WEIGHTS);
