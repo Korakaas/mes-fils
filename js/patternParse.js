@@ -27,10 +27,13 @@ const COLOUR_QTY = /(colou?r|couleur|coloris)\s*([A-Z])\s*[:\-]\s*(\d+(?:[.,]\d+
 
 // Format français fréquent : une marque (« Scheepjes Catona »), puis une ligne par coloris (« 105 blanc (= B) »),
 // puis « Avec un crochet 2,5 » (taille sans « mm »).
-const COLOUR_CODE = /^(\d{2,4})\s+([\p{L}][\p{L}' -]{1,40}?)\s*(?:\(\s*=?\s*([A-Za-z])\s*\))?\s*$/u;
+// Après le nom : une description « (vert clair) » et/ou un repère « (= B) » ou « = B ».
+const COLOUR_CODE = /^(\d{2,4})\s+([\p{L}][\p{L}' -]{1,40}?)\s*(?:\(\s*([\p{L}][\p{L}' -]{1,30})\))?\s*(?:\(\s*=?\s*([A-Za-z])\s*\)|=\s*([A-Za-z]))?\s*$/u;
+// « Fil doré » : la couleur est dans le nom du fil
+const PLAIN_COLOUR_YARN = /^fil\s+(dor[ée]|argent[ée])$/i;
 // Plusieurs coloris sur la même ligne : « 505 lin, 503 noisette »
 const COLOUR_SEP = /\s*[,;/]\s*|\s+(?:et\s+)?(?=\d{2,4}\s)/;
-const HOOK_FR = /^(?:avec\s+)?(?:un\s+)?crochet\s*(?:n[°o]\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*$/i;
+const HOOK_FR = /^(?:avec\s+)?(?:un\s+)?crochet\s*(?:n[°o]\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*:?\s*$/i;
 
 // Listes à puces françaises : « une pelote de marron », « un peu de bleu et de noir »
 const NB_WORDS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5 };
@@ -58,6 +61,7 @@ const COLOUR_WORDS = [
   [/\b(multi|multicolor|multicolore|arc-en-ciel|rainbow)\b/i, 'multi'],
   [/\b(blanc|blanche|white|ecru|écru|cr[èe]me|cream|ivoire|ivory)\b/i, 'blanc'],
   [/\b(beige|sable|sand|lin|naturel|natural|nude|camel)\b/i, 'beige'],
+  [/(?<!\p{L})dor[ée](?!\p{L})/iu, 'jaune'],
   [/\b(jaune|yellow|moutarde|mustard|citron|lemon|miel|honey)\b/i, 'jaune'],
   [/\b(orange|abricot|apricot|corail|coral|p[êe]che|peach|mandarine)\b/i, 'orange'],
   [/\b(rouge|red|brique|bordeaux|burgundy|tomate|tomato|cerise|cherry)\b/i, 'rouge'],
@@ -67,6 +71,7 @@ const COLOUR_WORDS = [
   [/\b(vert|green|menthe|mint|sauge|sage|olive|kaki|khaki|ivy|fir)\b/i, 'vert'],
   [/\b(marron|brun|brown|chocolat|chocolate|caf[ée]|coffee|taupe|caramel|noisette|chestnut|ch[âa]taigne|cannelle)\b/i, 'marron'],
   [/\b(gris|gray|grey|anthracite|argent|silver|souris)\b/i, 'gris'],
+  [/(?<!\p{L})argent[ée](?!\p{L})/iu, 'gris'],
   [/\b(noir|black)\b/i, 'noir'],
 ];
 
@@ -257,9 +262,11 @@ function readRows(lines, idxs) {
     const codes = brand ? colourCodes(l) : [];
     if (codes.length) {
       for (const code of codes) {
-        const letter = code[3] ? ` (${code[3].toUpperCase()})` : '';
-        const colorName = `${code[1]} ${code[2].trim()}${letter}`;
-        out.push({ kind: 'yarn', label: brand, colorName, colorKey: guessColorKey(code[2]), weightCategory: detectWeight(brand) });
+        const [, ref, name, description] = code;
+        const mark = code[4] || code[5];
+        const colorName = `${ref} ${name.trim()}${description ? ` (${description.trim()})` : ''}${mark ? ` (${mark.toUpperCase()})` : ''}`;
+        const colorKey = guessColorKey(name) || guessColorKey(description);
+        out.push({ kind: 'yarn', label: brand, colorName, colorKey, weightCategory: detectWeight(brand) });
       }
       fresh = false;
       continue;
@@ -282,6 +289,8 @@ function readRows(lines, idxs) {
     }
     const m = readMaterial(lines[i], bullet);
     if (m) {
+      const plain = m.kind === 'yarn' && m.label.match(PLAIN_COLOUR_YARN);
+      if (plain) Object.assign(m, { colorName: plain[1].toLowerCase(), colorKey: guessColorKey(plain[1]) });
       out.push(m);
       fresh = false;
     } else if (/^\p{Lu}/u.test(l) && l.length <= 45 && !/\d/.test(l) && !SECTION_START.test(l) && !SKIP_LINE.test(l)) {

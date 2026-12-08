@@ -252,3 +252,43 @@ test('une épaisseur écrite dans le patron passe avant celle du fil connu', () 
   const r = parsePattern('Matériel\n- Fil Catona version DK : 50 g\n- Fil inconnu rouge : 20 g');
   assert.deepEqual(r.materials.map((y) => y.weightCategory), ['DK', '']);
 });
+
+// Texte lu par l'OCR de l'appli sur la page « Matériel » du rouge-gorge : repères « = L » sans parenthèses,
+// description entre parenthèses, « Avec un crochet 3: »
+const ROUGE_GORGE = `MATERIEL
+Ricorumi
+Avec un crochet 3:
+001 blanc
+075 roseau (vert clair)
+Avec un crochet 2,5:
+076 vert marais
+Scheepjes Catona
+Avec un crochet 2,5:
+505 lin = L
+504 brique rouge = R
+507 chocolat = C
+Fil à broder noir
+Fil doré
+Anneau marqueur
+Ouate de rembourrage
+Ciseaux
+Aiguille à laine
+
+ABRÉVIATIONÉ ED
+Ch : chaînette`;
+
+test('coloris avec repère « = L » ou description entre parenthèses : un fil par coloris, avec la marque', () => {
+  const r = parsePattern(ROUGE_GORGE);
+  const yarns = r.materials.filter((m) => m.kind === 'yarn');
+  assert.deepEqual(yarns.map((y) => [y.label, y.colorName, y.colorKey]), [
+    ['Ricorumi', '001 blanc', 'blanc'],
+    ['Ricorumi', '075 roseau (vert clair)', 'vert'],
+    ['Ricorumi', '076 vert marais', 'vert'],
+    ['Scheepjes Catona', '505 lin (L)', 'beige'],
+    ['Scheepjes Catona', '504 brique rouge (R)', 'rouge'],
+    ['Scheepjes Catona', '507 chocolat (C)', 'marron'],
+    ['Fil doré', 'doré', 'jaune'],
+  ]);
+  assert.deepEqual(r.materials.filter((m) => m.kind === 'hook').map((m) => m.size), [3, 2.5, 2.5]);
+  assert.deepEqual(r.materials.filter((m) => m.kind === 'accessory').map((m) => m.label), ['Fil à broder noir', 'Ouate de rembourrage']);
+});
