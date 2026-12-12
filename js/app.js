@@ -7,6 +7,7 @@ import { renderPatterns, renderPatternNew, renderPatternEditor, renderReader, af
 import { renderProjects, renderProjectNew, renderProject, renderChoose, initChoose, afterList, afterProject, changes } from './views/projects.js';
 import { renderSettings } from './views/settings.js';
 import { renderCalendar } from './views/calendar.js';
+import { renderShopping, renderBilan } from './views/insights.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -29,6 +30,8 @@ function route() {
     return { name: 'choose', nav: null, html: () => (initChoose(m[1], m[2]), renderChoose(m[1], m[2])), after: () => {} };
   }
   if ((m = /^#\/projet\/([^/]+)$/.exec(h))) return { name: 'project', nav: 'projets', html: () => renderProject(m[1]), after: afterProject };
+  if (h === '#/courses') return { name: 'shopping', nav: 'projets', html: renderShopping, after: () => {} };
+  if (h === '#/bilan') return { name: 'bilan', nav: 'projets', html: renderBilan, after: () => {} };
   if (h === '#/calendrier') return { name: 'calendar', nav: 'calendrier', html: renderCalendar, after: () => {} };
   if (h === '#/reglages') return { name: 'settings', nav: null, html: renderSettings, after: () => {} };
   return { name: 'stock', nav: 'stock', html: renderStock, after: () => {} };
@@ -149,7 +152,7 @@ window.addEventListener('hashchange', () => {
 
 // ---------- Démarrage ----------
 
-const SAFE_TO_REFRESH = new Set(['stock', 'patterns', 'projects', 'yarn']);
+const SAFE_TO_REFRESH = new Set(['stock', 'patterns', 'projects', 'yarn', 'shopping', 'bilan']);
 
 async function boot() {
   await store.init();

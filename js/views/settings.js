@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import * as sync from '../sync.js';
 import * as L from '../logic.js';
+import { buildBackup, restoreBackup } from '../backup.js';
 import { ui, actions, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, rerender, numStr, toNum, pickFile } from '../ctx.js';
 
 function syncSummary(st) {
@@ -57,7 +58,7 @@ export function renderSettings() {
     ${store.isMemoryOnly() ? `<div class="banner warn" style="margin-top:14px">${icons.alert}<span>Le stockage de ce navigateur est bloqué : les données seront perdues à la fermeture.</span></div>` : ''}
     <button type="button" class="btn block" style="margin-top:18px" data-act="settings.refresh">Mettre à jour l’appli</button>
     <p class="hint" style="margin:8px 0 0;text-align:center">Recharge les derniers fichiers. Tes fils et projets ne sont pas touchés.</p>
-    <p class="hint" style="margin:14px 0 0;text-align:center">Mes fils · version 30</p>`;
+    <p class="hint" style="margin:14px 0 0;text-align:center">Mes fils · version 31</p>`;
 }
 
 submits['settings.save'] = async (form) => {
@@ -155,26 +156,24 @@ actions['settings.copyLink'] = async () => {
   }
 };
 
-actions['settings.export'] = () => {
-  const json = JSON.stringify(store.exportAll(), null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
+actions['settings.export'] = async () => {
+  toast('Préparation de la sauvegarde…', 60000);
+  const { blob, missing } = await buildBackup();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `mes-fils-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `mes-fils-${L.todayISO()}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast('Sauvegarde téléchargée (les photos et PDF restent dans l’appli)');
+  toast(missing ? `Sauvegarde téléchargée, sans ${missing} fichier(s) introuvable(s) sur cet appareil` : 'Sauvegarde complète téléchargée', 5000);
 };
 
 actions['settings.import'] = async () => {
   const file = await pickFile({ accept: 'application/json,.json' });
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
-    if (data.app !== 'crochet') throw new Error('format');
-    const n = await store.importAll(data);
-    toast(`${n} éléments restaurés`);
+    const { items, files } = await restoreBackup(file);
+    toast(`${items} éléments et ${files} fichiers restaurés`, 5000);
     go('#/');
   } catch {
     toast('Ce fichier n’est pas une sauvegarde de l’appli');

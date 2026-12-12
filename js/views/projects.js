@@ -3,6 +3,7 @@ import * as L from '../logic.js';
 import { shrinkImage } from '../media.js';
 import { slotsFromPattern } from './patterns.js';
 import { filterChip, filterPanel } from '../filters.js';
+import { countersSection, sessionList } from './tracking.js';
 import {
   ui, actions, inputs, submits, esc, icons, topbar, data, go, toast, confirmSheet, promptSheet, optionsSheet, openSheet, closeSheet, pickFile, patternFiles, toNum, numStr,
   yarnTitle, emptyState, photoAttrs, hydratePhotos, rerender, switchRow, paintOverlay,
@@ -26,29 +27,62 @@ function yarnSummary(p, d) {
 
 // ---------- Liste ----------
 
-export function renderProjects() {
-  const d = data();
+function filteredProjects(d) {
+  const q = ui.projectSearch.trim().toLowerCase();
+  const feasible = new Map(d.projects.filter((p) => p.status === 'envie').map((p) => [p.id, L.feasibility(p, d.yarns, d.projects, d.settings.margin)]));
   const list = d.projects
-    .filter((p) => ui.projectFilter === 'tous' || p.status === ui.projectFilter)
+    .filter((p) => {
+      if (ui.projectFilter === 'faisable') return ['oui', 'couleurs'].includes(feasible.get(p.id));
+      return ui.projectFilter === 'tous' || p.status === ui.projectFilter;
+    })
+    .filter((p) => !q || [p.name, p.notes, p.giftTo, d.patterns.find((x) => x.id === p.patternId)?.title].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  const count = (k) => (k === 'tous' ? d.projects.length : d.projects.filter((p) => p.status === k).length);
-  const chips = FILTERS.map((f) => `<button type="button" class="chip" aria-pressed="${ui.projectFilter === f.key}" data-act="projects.filter" data-key="${f.key}">${f.label} (${count(f.key)})</button>`).join('');
-  const rows = list
+  return { list, feasible };
+}
+
+function projectRows(d) {
+  const { list, feasible } = filteredProjects(d);
+  if (!list.length) {
+    const why = ui.projectFilter === 'faisable' && !ui.projectSearch ? 'Aucune envie faisable avec le stock libre.' : 'Aucun projet ne correspond.';
+    return emptyState(icons.folder, d.projects.length ? why : 'Pas encore de projet. Importe un patron (PDF ou photos) pour en démarrer un.', '<a class="btn primary" href="#/projet/nouveau">Nouveau projet</a>');
+  }
+  const FEASIBLE = { oui: { kind: 'good', text: 'Faisable avec ton stock' }, couleurs: { kind: 'warn', text: 'Faisable en d’autres couleurs' } };
+  return `<div class="stack">${list
     .map((p) => {
-      const sum = yarnSummary(p, d);
+      const sum = FEASIBLE[feasible.get(p.id)] || yarnSummary(p, d);
       const pattern = d.patterns.find((x) => x.id === p.patternId);
       const photo = (p.photos || [])[0] || (pattern && pattern.photoId) || '';
       return `<a class="listrow" href="#/projet/${esc(p.id)}"><span class="thumb" ${photo ? photoAttrs(photo, '') : ''}>${photo ? '' : icons.folder}</span>
         <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${statusPill(p)} <span style="margin-left:4px">${esc(sum.text)}</span></span></span><span class="chev">${icons.chev}</span></a>`;
     })
-    .join('');
+    .join('')}</div>`;
+}
+
+export function renderProjects() {
+  const d = data();
+  const doable = d.projects.filter((p) => p.status === 'envie' && ['oui', 'couleurs'].includes(L.feasibility(p, d.yarns, d.projects, d.settings.margin))).length;
+  const count = (k) => (k === 'tous' ? d.projects.length : k === 'faisable' ? doable : d.projects.filter((p) => p.status === k).length);
+  const filters = [FILTERS[0], { key: 'faisable', label: 'Faisables' }, ...FILTERS.slice(1)];
+  const chips = filters.map((f) => `<button type="button" class="chip" aria-pressed="${ui.projectFilter === f.key}" data-act="projects.filter" data-key="${f.key}">${f.label} (${count(f.key)})</button>`).join('');
   return `
     ${topbar('Mes projets')}
+    <div class="search"><label class="sr" for="project-search">Chercher un projet</label>${icons.search}
+      <input id="project-search" type="search" placeholder="Chercher un projet" value="${esc(ui.projectSearch)}" data-input="projects.search" autocomplete="off"></div>
     <div class="chips" role="group" aria-label="Filtrer par statut">${chips}</div>
-    ${list.length ? `<div class="stack">${rows}</div>` : emptyState(icons.folder, d.projects.length ? 'Aucun projet avec ce statut.' : 'Pas encore de projet. Importe un patron (PDF ou photos) pour en démarrer un.', '<a class="btn primary" href="#/projet/nouveau">Nouveau projet</a>')}
+    <div class="row" style="margin-bottom:10px"><a class="btn small" href="#/courses">Liste de courses</a><a class="btn small" href="#/bilan">Bilan</a></div>
+    <div id="project-list">${projectRows(d)}</div>
     ${d.patterns.length ? `<p style="text-align:center;margin:18px 0 0"><a class="linkbtn" href="#/patrons">Mes patrons enregistrés (${d.patterns.length})</a></p>` : ''}
     <a class="fab" href="#/projet/nouveau">${icons.plus}Nouveau projet</a>`;
 }
+
+inputs['projects.search'] = (el) => {
+  ui.projectSearch = el.value;
+  const box = document.getElementById('project-list');
+  if (box) {
+    box.innerHTML = projectRows(data());
+    hydratePhotos(box);
+  }
+};
 
 export function afterList() {
   hydratePhotos(document.getElementById('view'));
@@ -192,6 +226,7 @@ export function renderProject(id) {
     <div class="section"><h2>Photos</h2>
       <div class="photos"><button type="button" class="add" data-act="project.photoAdd">${icons.camera}Ajouter</button>${photos}</div>
       <p class="hint" style="margin-top:6px">Photos d’avancement et de résultat.</p></div>
+    ${countersSection(p)}
     ${datesAndTime(p)}
     <div class="section"><h2>Détails</h2><div class="card">
       <div class="kv"><span>Coût estimé</span><span>${ps.count ? (cost.total > 0 ? `${esc(L.fmtEuro(cost.total))}${cost.complete ? '' : ' (prix manquants)'}` : 'Prix des fils à renseigner') : '—'}</span></div>
@@ -234,6 +269,7 @@ function datesAndTime(p) {
       ${running ? `<p class="hint" style="margin:0;text-align:center">Séance en cours depuis <b id="timer-live">${esc(L.fmtDuration(Math.max(0, Math.round((Date.now() - p.timerStart) / 60000))))}</b></p>` : ''}
       <div class="row"><button type="button" class="btn small" data-act="project.addTime" data-min="15">+ 15 min</button><button type="button" class="btn small" data-act="project.addTime" data-min="30">+ 30 min</button><button type="button" class="btn small" data-act="project.addTime" data-min="60">+ 1 h</button></div>
       <button type="button" class="linkbtn" data-act="project.setTime">Corriger le total</button>
+      ${sessionList(p)}
     </div></div>`;
 }
 
@@ -259,7 +295,7 @@ export function afterProject() {
 function timerPatch(p) {
   if (!p.timerStart) return {};
   const mins = Math.max(1, Math.round((Date.now() - p.timerStart) / 60000));
-  return { workMinutes: (Number(p.workMinutes) || 0) + mins, timerStart: null };
+  return { ...L.addSession(p, mins, L.todayISO(new Date(p.timerStart))), timerStart: null };
 }
 
 actions['project.timer'] = async () => {
@@ -276,7 +312,7 @@ actions['project.timer'] = async () => {
 
 actions['project.addTime'] = async (el) => {
   const p = currentProject();
-  await saveProject({ workMinutes: (Number(p.workMinutes) || 0) + Number(el.dataset.min) });
+  await saveProject(L.addSession(p, Number(el.dataset.min), L.todayISO()));
   rerender();
 };
 
@@ -290,7 +326,8 @@ actions['project.setTime'] = () => {
     onConfirm: async (v) => {
       const h = toNum(v);
       if (h === null || h < 0) return;
-      await saveProject({ workMinutes: Math.round(h * 60) });
+      const delta = Math.round(h * 60) - (Number(p.workMinutes) || 0);
+      if (delta) await saveProject(L.addSession(currentProject(), delta, L.todayISO(), 'correction'));
       rerender();
     },
   });
@@ -306,6 +343,11 @@ async function saveProject(patch) {
   if (!p) return null;
   return store.put('projects', { ...p, ...patch });
 }
+
+actions['session.remove'] = async (el) => {
+  await saveProject(L.removeSession(currentProject(), el.dataset.id));
+  rerender();
+};
 
 actions['project.rename'] = () => {
   const p = currentProject();
@@ -471,6 +513,15 @@ actions['project.status'] = async (el) => {
     openFinishSheet(p, next, d);
     return;
   }
+  const closed = ['termine', 'offert'];
+  if (closed.includes(p.status) && !closed.includes(next)) {
+    if (p.consumed && p.stockSnapshot?.length) {
+      openReopenSheet(next);
+      return;
+    }
+    await reopen(next, false);
+    return;
+  }
   const patch = { status: next, ...timerPatch(p) };
   if (next === 'en_cours' && !p.startedAt) patch.startedAt = L.todayISO();
   if (['termine', 'offert'].includes(next) && !p.finishedAt) patch.finishedAt = L.todayISO();
@@ -480,6 +531,45 @@ actions['project.status'] = async (el) => {
     if (ps.states.some((s) => s.conflict)) toast('Attention : certains fils sont déjà réservés par un autre projet');
   }
   rerender();
+};
+
+function openReopenSheet(next) {
+  openSheet({
+    type: 'html',
+    title: 'Rendre le fil au stock ?',
+    html: `<h2>Rendre le fil au stock ?</h2>
+      <p class="hint">Ce projet avait retiré du fil du stock quand tu l’as terminé.</p>
+      <div class="stack"><button type="button" class="btn primary block" data-act="project.reopen" data-next="${esc(next)}" data-restore="1">Oui, annuler le retrait</button>
+      <button type="button" class="btn block" data-act="project.reopen" data-next="${esc(next)}">Non, le fil a bien été utilisé</button>
+      <button type="button" class="linkbtn" data-act="sheet.close">Ne rien changer</button></div>`,
+  });
+}
+
+/** Repasse un projet fini en envie, en cours, pause ou abandonné. */
+async function reopen(next, restore) {
+  const p = currentProject();
+  const patch = { status: next, finishedAt: '' };
+  let kept = 0;
+  if (restore) {
+    for (const record of p.stockSnapshot || []) {
+      const y = store.get('yarns', record.yarnId);
+      const back = y && L.restoreConsumption(y, record);
+      if (back) await store.put('yarns', back);
+      else kept++;
+    }
+    patch.consumed = false;
+    patch.stockSnapshot = [];
+  }
+  if (next === 'en_cours' && !p.startedAt) patch.startedAt = L.todayISO();
+  await saveProject(patch);
+  if (kept) toast(`${kept} fil(s) modifiés depuis : vérifie leur poids`, 5000);
+  else if (restore) toast('Fil rendu au stock');
+  rerender();
+}
+
+actions['project.reopen'] = async (el) => {
+  closeSheet();
+  await reopen(el.dataset.next, el.dataset.restore === '1');
 };
 
 function allocatedByYarn(p) {
@@ -515,13 +605,16 @@ submits['project.finish'] = async (form) => {
   const d = data();
   closeSheet();
   const alloc = allocatedByYarn(p);
+  const stockSnapshot = [];
   for (const [yarnId, g] of alloc.entries()) {
     const y = store.get('yarns', yarnId);
     if (!y) continue;
     const w = toNum(v[`w_${yarnId}`]);
-    await store.put('yarns', L.finishConsumption(y, g, w, d.settings.restThreshold));
+    const after = L.finishConsumption(y, g, w, d.settings.restThreshold);
+    stockSnapshot.push(L.consumptionRecord(y, after));
+    await store.put('yarns', after);
   }
-  await saveProject({ status: next, consumed: true, ...timerPatch(p), finishedAt: p.finishedAt || L.todayISO() });
+  await saveProject({ status: next, consumed: true, stockSnapshot, ...timerPatch(p), finishedAt: p.finishedAt || L.todayISO() });
   toast('Stock mis à jour');
   rerender();
 };

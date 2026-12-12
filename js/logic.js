@@ -576,3 +576,189 @@ export function monthGrid(year, month) {
   }
   return weeks;
 }
+
+// ---------- Faisable avec le stock, liste de courses ----------
+
+/** Essaie de couvrir une ligne avec un fil, sinon deux de même épaisseur. `avail` (id → grammes libres) est entamé si ça passe. */
+function coverSlot(slot, yarns, avail, already, margin, strictColor) {
+  const pool = yarns.filter(
+    (y) =>
+      avail.get(y.id) > 0 &&
+      (!slot.weightCategory || y.weightCategory === slot.weightCategory) &&
+      (!strictColor || !slot.colorKey || y.colorKey === slot.colorKey),
+  );
+  const rest = (y) => {
+    const need = withMargin(needGrams(slot, y), margin);
+    return need === null ? null : Math.max(0, need - already);
+  };
+  const sameColor = (y) => Number(!!slot.colorKey && y.colorKey === slot.colorKey);
+  const single = pool
+    .filter((y) => rest(y) !== null && avail.get(y.id) >= rest(y))
+    .sort((a, b) => sameColor(b) - sameColor(a) || avail.get(a.id) - avail.get(b.id))[0];
+  if (single) {
+    avail.set(single.id, avail.get(single.id) - rest(single));
+    return { ok: true, partial: 0 };
+  }
+  let best = { sum: 0, ids: [] };
+  const bySize = [...pool].sort((a, b) => avail.get(b.id) - avail.get(a.id));
+  for (const a of bySize) {
+    const b = bySize.find((x) => x !== a && x.weightCategory === a.weightCategory);
+    const sum = avail.get(a.id) + (b ? avail.get(b.id) : 0);
+    if (sum > best.sum) best = { sum, ids: b ? [a, b] : [a] };
+  }
+  const need = best.ids.length ? rest(best.ids[0]) : null;
+  if (need !== null && best.sum >= need) {
+    let left = need;
+    for (const y of best.ids) {
+      const g = Math.min(left, avail.get(y.id));
+      avail.set(y.id, avail.get(y.id) - g);
+      left -= g;
+    }
+    return { ok: true, partial: 0 };
+  }
+  return { ok: false, partial: best.sum };
+}
+
+/**
+ * Ce qui manque à un projet, ses fils déjà choisis compris. Les autres lignes piochent dans le stock libre,
+ * un même gramme ne servant qu'une fois. `strictColor` : la couleur demandée par la ligne est exigée.
+ */
+export function planProject(project, yarns, projects, margin = DEFAULTS.margin, { strictColor = true } = {}) {
+  const stock = yarns.filter((y) => !y.deleted && y.inStock !== false);
+  const avail = new Map(stock.map((y) => [y.id, availableGrams(y, projects, project.id)]));
+  const byId = Object.fromEntries(stock.map((y) => [y.id, y]));
+  const slots = (project.slots || []).filter((s) => (s.kind || 'yarn') === 'yarn');
+  const taken = slots.map((s) => {
+    let got = 0;
+    let ref = null;
+    for (const a of s.allocations || []) {
+      const free = avail.get(a.yarnId) || 0;
+      const g = Math.min(n(a.grams), free);
+      if (byId[a.yarnId]) ref = ref || byId[a.yarnId];
+      avail.set(a.yarnId, free - g);
+      got += g;
+    }
+    return { slot: s, got, ref };
+  });
+  const missing = [];
+  let unknown = 0;
+  taken.sort((a, b) => (needGrams(b.slot, b.ref) || 0) - (needGrams(a.slot, a.ref) || 0));
+  for (const { slot, got, ref } of taken) {
+    const need = withMargin(needGrams(slot, ref), margin);
+    if (need !== null && got >= need) continue;
+    if (need === null && slot.scraps) {
+      const any = ref || coverSlot({ ...slot, grams: 1 }, stock, new Map(avail), 0, 0, strictColor).ok;
+      if (!any) missing.push({ slot, grams: null, meters: null });
+      continue;
+    }
+    if (need === null && !(n(slot.meters) > 0)) {
+      unknown++;
+      continue;
+    }
+    const res = coverSlot(slot, stock, avail, got, margin, strictColor);
+    if (res.ok) continue;
+    missing.push({
+      slot,
+      grams: need === null ? null : Math.max(1, Math.ceil(need - got - res.partial)),
+      meters: need === null ? Math.ceil(n(slot.meters) * (1 + margin)) : null,
+    });
+  }
+  return { missing, unknown, count: slots.length };
+}
+
+/** « oui » : tout est en stock ; « couleurs » : en stock mais dans d'autres couleurs ; « non » ; « inconnu ». */
+export function feasibility(project, yarns, projects, margin = DEFAULTS.margin) {
+  const strict = planProject(project, yarns, projects, margin);
+  if (!strict.count) return 'inconnu';
+  if (!strict.missing.length) return strict.unknown ? 'inconnu' : 'oui';
+  const loose = planProject(project, yarns, projects, margin, { strictColor: false });
+  if (loose.missing.length) return 'non';
+  return loose.unknown ? 'inconnu' : 'couleurs';
+}
+
+/** Les lignes à acheter, projet par projet : en cours d'abord, puis en pause, puis les envies. */
+export function shoppingList(projects, yarns, margin = DEFAULTS.margin) {
+  const order = ['en_cours', 'en_pause', 'envie'];
+  return projects
+    .filter((p) => !p.deleted && order.includes(p.status))
+    .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || (a.name || '').localeCompare(b.name || '', 'fr'))
+    .map((project) => ({ project, lines: planProject(project, yarns, projects, margin).missing }))
+    .filter((r) => r.lines.length);
+}
+
+// ---------- Bilan ----------
+
+export function stockSummary(yarns) {
+  const out = { count: 0, grams: 0, meters: 0, value: 0, noPrice: 0, noMeters: 0 };
+  for (const y of yarns) {
+    if (y.deleted || y.inStock === false) continue;
+    const g = remainingGrams(y);
+    out.count++;
+    out.grams += g;
+    const m = metersFromGrams(y, g);
+    if (m) out.meters += m;
+    else out.noMeters++;
+    const skeins = skeinsFromGrams(y, g);
+    if (skeins === null || y.price === '' || y.price === null || y.price === undefined) out.noPrice++;
+    else out.value += skeins * n(y.price);
+  }
+  return out;
+}
+
+// ---------- Annuler « Terminé » ----------
+
+const quantities = (y) => ({ usedGrams: y.usedGrams ?? 0, weighedGrams: y.weighedGrams ?? null, inStock: y.inStock !== false });
+
+export function consumptionRecord(before, after) {
+  return { yarnId: before.id, before: quantities(before), after: quantities(after) };
+}
+
+/** Le fil tel qu'il était avant la fin du projet, ou null s'il a changé depuis (on n'écrase pas une pesée plus récente). */
+export function restoreConsumption(yarn, record) {
+  const now = quantities(yarn);
+  const same = Object.keys(record.after).every((k) => now[k] === record.after[k]);
+  return same ? { ...yarn, ...record.before } : null;
+}
+
+// ---------- Compteur de rangs ----------
+
+export function countersOf(project) {
+  return project.counters && project.counters.length ? project.counters : [{ id: 'rangs', name: 'Rangs', value: 0, total: null }];
+}
+
+export function stepCounter(counters, id, delta) {
+  return counters.map((c) => (c.id === id ? { ...c, value: Math.max(0, n(c.value) + delta) } : c));
+}
+
+// ---------- Séances de crochet ----------
+
+/** Ajoute du temps au total et à la ligne du jour (une ligne par jour et par type). */
+export function addSession(project, minutes, date, type = 'seance') {
+  const sessions = [...(project.sessions || [])];
+  const i = sessions.findIndex((s) => s.date === date && s.type === type);
+  if (i >= 0) sessions[i] = { ...sessions[i], minutes: sessions[i].minutes + minutes };
+  else sessions.push({ id: uid(), date, type, minutes });
+  return { sessions: sessions.filter((s) => s.minutes !== 0), workMinutes: Math.max(0, n(project.workMinutes) + minutes) };
+}
+
+export function removeSession(project, id) {
+  const gone = (project.sessions || []).find((s) => s.id === id);
+  if (!gone) return {};
+  return { sessions: project.sessions.filter((s) => s.id !== id), workMinutes: Math.max(0, n(project.workMinutes) - gone.minutes) };
+}
+
+// ---------- Sauvegarde ----------
+
+/** Tous les fichiers (photos, PDF) cités par les données. */
+export function fileIds(data) {
+  const ids = new Set();
+  const live = (list) => (list || []).filter((d) => !d.deleted);
+  for (const y of live(data.yarns)) ids.add(y.photoId);
+  for (const p of live(data.patterns)) {
+    ids.add(p.photoId);
+    ids.add(p.fileId);
+    for (const f of p.files || []) ids.add(f.id);
+  }
+  for (const p of live(data.projects)) for (const id of p.photos || []) ids.add(id);
+  return [...ids].filter(Boolean);
+}

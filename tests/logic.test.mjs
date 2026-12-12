@@ -340,3 +340,63 @@ test('suppression de fils : ils sont retirés des projets, seuls les projets tou
   assert.equal(projects[0].slots[0].allocations.length, 2);
   assert.deepEqual(withoutYarns(projects, []), []);
 });
+
+// ---------- Faisable, courses, annulation, compteurs, séances ----------
+import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds } from '../js/logic.js';
+
+const bleu = { id: 'b', weightCategory: 'DK', colorKey: 'bleu', skeins: 2, gramsPerSkein: 50, price: 3 };
+const envie = (slots) => ({ id: 'p', name: 'Pull', status: 'envie', slots });
+const line = (over) => ({ id: 's', weightCategory: 'DK', colorKey: 'bleu', grams: 80, allocations: [], ...over });
+
+test('faisable : couleur, autre couleur, pas assez', () => {
+  assert.equal(feasibility(envie([line()]), [bleu], []), 'oui');
+  assert.equal(feasibility(envie([line({ colorKey: 'rose' })]), [bleu], []), 'couleurs');
+  assert.equal(feasibility(envie([line({ grams: 200 })]), [bleu], []), 'non');
+  assert.equal(feasibility(envie([]), [bleu], []), 'inconnu');
+});
+
+test('un même gramme ne sert pas à deux lignes', () => {
+  const plan = planProject(envie([line({ id: '1' }), line({ id: '2' })]), [bleu], []);
+  assert.equal(plan.missing.length, 1);
+  assert.equal(plan.missing[0].grams, 76); // 88 avec marge, moins les 12 g restants
+});
+
+test('le fil réservé par un projet en cours n’est pas disponible', () => {
+  const other = { id: 'o', status: 'en_cours', slots: [line({ allocations: [{ yarnId: 'b', grams: 90 }] })] };
+  assert.equal(feasibility(envie([line()]), [bleu], [other]), 'non');
+});
+
+test('liste de courses : rien pour les projets finis', () => {
+  const p = envie([line({ grams: 200 })]);
+  assert.equal(shoppingList([p], [bleu]).length, 1);
+  assert.equal(shoppingList([{ ...p, status: 'termine' }], [bleu]).length, 0);
+});
+
+test('bilan du stock', () => {
+  assert.deepEqual(stockSummary([bleu]), { count: 1, grams: 100, meters: 0, value: 6, noPrice: 0, noMeters: 1 });
+});
+
+test('annuler « Terminé » rend le fil, sauf s’il a changé depuis', () => {
+  const after = finishConsumption(bleu, 90, null);
+  const rec = consumptionRecord(bleu, after);
+  assert.equal(remainingGrams(restoreConsumption(after, rec)), 100);
+  assert.equal(restoreConsumption({ ...after, weighedGrams: 5 }, rec), null);
+});
+
+test('compteur de rangs : jamais sous zéro', () => {
+  const c = countersOf({});
+  assert.equal(stepCounter(c, 'rangs', -1)[0].value, 0);
+  assert.equal(stepCounter(c, 'rangs', 1)[0].value, 1);
+});
+
+test('séances : total et historique restent d’accord', () => {
+  const a = addSession({ workMinutes: 60 }, 15, '2026-12-12');
+  const b = addSession(a, 30, '2026-12-12');
+  assert.equal(b.workMinutes, 105);
+  assert.equal(b.sessions.length, 1);
+  assert.equal(removeSession(b, b.sessions[0].id).workMinutes, 60);
+});
+
+test('sauvegarde : fichiers cités, éléments supprimés ignorés', () => {
+  assert.deepEqual(fileIds({ yarns: [{ photoId: 'a' }, { photoId: 'x', deleted: true }], patterns: [{ files: [{ id: 'f' }] }], projects: [{ photos: ['a', 'c'] }] }), ['a', 'f', 'c']);
+});

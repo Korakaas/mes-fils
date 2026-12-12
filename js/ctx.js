@@ -20,6 +20,7 @@ export const ui = {
   chooseFilters: { weights: [], materials: [], colors: [] },
   chooseOpenFilter: null,
   projectFilter: 'tous',
+  projectSearch: '',
   draftPattern: null,
 };
 

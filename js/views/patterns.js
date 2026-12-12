@@ -1,3 +1,4 @@
+import { readerCounter } from './tracking.js';
 import { colorDots, toggleFamily, applyShade, openShadeSheet } from '../colors.js';
 import * as store from '../store.js';
 import * as L from '../logic.js';
@@ -803,7 +804,7 @@ export function renderReader(id, projectId) {
         <button type="button" class="iconbtn" data-act="reader.next" aria-label="Page suivante">›</button></div>`
     : '';
   return `${topbar(p.title || 'Patron', { backHref: back, right: modeBtn })}
-    <div class="reader ${mode} z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div>${nav}${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
+    <div class="reader ${mode} z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerCounter(projectId ? store.get('projects', projectId) : null)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
 }
 
 function rpages() {

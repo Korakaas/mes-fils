@@ -29,7 +29,7 @@ Appli personnelle de Kora pour suivre ses fils, ses patrons et ses projets de cr
 - Fils d'un projet en pause : réservés ou non, réglable projet par projet.
 - Le budget d'un projet compte seulement le coût du projet.
 - Fichiers de patrons conservés jusqu'à 50 Mo.
-- Compteur de rangs : prévu en version 2, pas avant.
+- Compteur de rangs : ajouté en version 31 (`project.counters`).
 - Synchro par lien ou code secret, sur son propre Supabase.
 
 ## Sécurité
@@ -45,4 +45,4 @@ Appli personnelle de Kora pour suivre ses fils, ses patrons et ses projets de cr
 4. Commit en français, une idée par commit, puis push (la publication se fait toute seule).
 
 ## Pistes non faites
-Lecture des PDF par IA avec la propre clé de Kora, champ « déjà utilisé avant l'ajout » pour les projets, historique des séances et export agenda, compteur de rangs, remise en stock et effacement de la date de fin quand un projet « Terminé » repasse « En cours », libellé « Clé publique » pour la clé Supabase.
+Lecture des PDF par IA avec la propre clé de Kora, champ « déjà utilisé avant l'ajout » pour les projets, export agenda, liste d’envies d’achats, libellé « Clé publique » pour la clé Supabase.
