@@ -1,4 +1,4 @@
-import { readerCounter } from './tracking.js';
+import { readerCounter, readerTimer, startReaderTimer } from './tracking.js';
 import { colorDots, toggleFamily, applyShade, openShadeSheet } from '../colors.js';
 import * as store from '../store.js';
 import * as L from '../logic.js';
@@ -793,6 +793,7 @@ export function renderReader(id, projectId) {
         )
         .join('')
     : `<p class="hint">Ce patron n’a pas de fichier. Ajoute un PDF ou des photos depuis la fiche du patron.</p>${open}`;
+  const proj = projectId ? store.get('projects', projectId) : null;
   const zoom = readerPref.getZoom();
   const modeBtn = files.length
     ? `<button type="button" class="linkbtn" id="rmode" data-act="reader.mode" data-mode="${mode === 'book' ? 'scroll' : 'book'}">${mode === 'book' ? 'Défilement' : 'Livret'}</button>`
@@ -804,7 +805,7 @@ export function renderReader(id, projectId) {
         <button type="button" class="iconbtn" data-act="reader.next" aria-label="Page suivante">›</button></div>`
     : '';
   return `${topbar(p.title || 'Patron', { backHref: back, right: modeBtn })}
-    <div class="reader ${mode} z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerCounter(projectId ? store.get('projects', projectId) : null)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
+    <div class="reader ${mode} z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerTimer(proj)}${readerCounter(proj)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
 }
 
 function rpages() {
@@ -939,6 +940,7 @@ export async function afterReader() {
   if (!box) return;
   rd.id = box.dataset.pid || '';
   keepAwake();
+  startReaderTimer();
   const pagesBox = document.getElementById('pages');
   const width = Math.max(280, pagesBox.clientWidth || 360);
   for (const sec of box.querySelectorAll('.rfile')) {

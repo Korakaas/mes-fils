@@ -342,7 +342,7 @@ test('suppression de fils : ils sont retirés des projets, seuls les projets tou
 });
 
 // ---------- Faisable, courses, annulation, compteurs, séances ----------
-import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds } from '../js/logic.js';
+import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch } from '../js/logic.js';
 
 const bleu = { id: 'b', weightCategory: 'DK', colorKey: 'bleu', skeins: 2, gramsPerSkein: 50, price: 3 };
 const envie = (slots) => ({ id: 'p', name: 'Pull', status: 'envie', slots });
@@ -395,6 +395,23 @@ test('séances : total et historique restent d’accord', () => {
   assert.equal(b.workMinutes, 105);
   assert.equal(b.sessions.length, 1);
   assert.equal(removeSession(b, b.sessions[0].id).workMinutes, 60);
+});
+
+test('chrono : démarrage, arrêt et séance enregistrée', () => {
+  const t0 = new Date(2026, 11, 15, 14, 0).getTime();
+  assert.equal(minutesSince(t0, t0 + 12 * 60000), 12);
+  assert.equal(minutesSince(t0, t0 - 5000), 0);
+  // Démarrage : le début du projet se remplit, sauf s'il existe déjà ou si le projet est terminé
+  assert.deepEqual(startTimerPatch({}, t0, '2026-12-15'), { timerStart: t0, startedAt: '2026-12-15' });
+  assert.deepEqual(startTimerPatch({ startedAt: '2026-12-01' }, t0, '2026-12-15'), { timerStart: t0 });
+  assert.deepEqual(startTimerPatch({ status: 'termine' }, t0, '2026-12-15'), { timerStart: t0 });
+  // Arrêt : au moins 1 min, rattachée au jour du début, chrono remis à zéro
+  const stopped = timerPatch({ workMinutes: 60, timerStart: t0 }, t0 + 45 * 60000);
+  assert.equal(stopped.workMinutes, 105);
+  assert.equal(stopped.timerStart, null);
+  assert.equal(stopped.sessions[0].date, '2026-12-15');
+  assert.equal(timerPatch({ workMinutes: 0, timerStart: t0 }, t0 + 1000).workMinutes, 1);
+  assert.deepEqual(timerPatch({ workMinutes: 10 }), {});
 });
 
 test('sauvegarde : fichiers cités, éléments supprimés ignorés', () => {

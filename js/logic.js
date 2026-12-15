@@ -741,6 +741,25 @@ export function addSession(project, minutes, date, type = 'seance') {
   return { sessions: sessions.filter((s) => s.minutes !== 0), workMinutes: Math.max(0, n(project.workMinutes) + minutes) };
 }
 
+/** Minutes écoulées depuis le début d'une séance (arrondies). */
+export function minutesSince(start, now = Date.now()) {
+  return Math.max(0, Math.round((now - start) / 60000));
+}
+
+/** Démarrage du chrono : le début du projet se remplit tout seul. */
+export function startTimerPatch(project, now = Date.now(), today = todayISO()) {
+  const patch = { timerStart: now };
+  if (!project.startedAt && project.status !== 'termine') patch.startedAt = today;
+  return patch;
+}
+
+/** Arrêt du chrono : la séance en cours (au moins 1 min) rejoint le total et l'historique. */
+export function timerPatch(project, now = Date.now()) {
+  if (!project.timerStart) return {};
+  const mins = Math.max(1, minutesSince(project.timerStart, now));
+  return { ...addSession(project, mins, todayISO(new Date(project.timerStart))), timerStart: null };
+}
+
 export function removeSession(project, id) {
   const gone = (project.sessions || []).find((s) => s.id === id);
   if (!gone) return {};

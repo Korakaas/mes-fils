@@ -1,7 +1,7 @@
 // Suivi d'un ouvrage : compteurs de rangs (fiche projet et lecteur) et historique des séances.
 import * as store from '../store.js';
 import * as L from '../logic.js';
-import { actions, submits, esc, icons, openSheet, closeSheet, rerender, toNum, numStr } from '../ctx.js';
+import { actions, submits, esc, icons, openSheet, closeSheet, rerender, toNum, numStr, toast } from '../ctx.js';
 
 const shown = (c) => `${c.value}${c.total ? ` / ${c.total}` : ''}`;
 const project = (el) => store.get('projects', el.closest('[data-project]').dataset.project);
@@ -28,6 +28,41 @@ export function readerCounter(p) {
     <button type="button" class="name" data-act="counter.next" data-id="${esc(c.id)}">${esc(c.name)}${all.length > 1 ? '<small>Changer</small>' : ''}</button>
     <output data-counter="${esc(c.id)}">${esc(shown(c))}</output>${stepButton(c, 1)}</div>`;
 }
+
+/** Chrono de séance dans le lecteur : même séance que sur la fiche du projet. */
+export function readerTimer(p) {
+  if (!p) return '';
+  const running = !!p.timerStart;
+  return `<div class="rtimer" data-project="${esc(p.id)}"><button type="button" class="btn small ${running ? 'danger' : 'primary'}" data-act="reader.timer">${running ? '■ Arrêter' : '▶ Chrono'}</button>${
+    running ? `<span class="rlive" aria-live="off">Séance : <b id="rtimer-live">${esc(L.fmtDuration(L.minutesSince(p.timerStart)))}</b></span>` : ''
+  }</div>`;
+}
+
+let liveHandle = 0;
+/** Met à jour la durée affichée tant qu'une séance tourne (à appeler à l'ouverture du lecteur). */
+export function startReaderTimer() {
+  clearInterval(liveHandle);
+  const box = document.querySelector('.rtimer');
+  const p = box && store.get('projects', box.dataset.project);
+  if (!p || !p.timerStart) return;
+  liveHandle = setInterval(() => {
+    const cur = document.getElementById('rtimer-live');
+    if (!cur) return clearInterval(liveHandle);
+    cur.textContent = L.fmtDuration(L.minutesSince(p.timerStart));
+  }, 15000);
+}
+
+actions['reader.timer'] = async (el) => {
+  const box = el.closest('.rtimer');
+  const p = store.get('projects', box.dataset.project);
+  if (!p) return;
+  const next = { ...p, ...(p.timerStart ? L.timerPatch(p) : L.startTimerPatch(p)) };
+  // Mise à jour sur place : le lecteur ne doit pas se redessiner
+  box.outerHTML = readerTimer(next);
+  startReaderTimer();
+  await store.put('projects', next);
+  if (p.timerStart) toast('Séance enregistrée');
+};
 
 actions['counter.step'] = async (el) => {
   const p = project(el);

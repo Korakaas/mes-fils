@@ -291,21 +291,13 @@ export function afterProject() {
   }
 }
 
-/** Ajoute la séance en cours (si elle existe) au temps total. */
-function timerPatch(p) {
-  if (!p.timerStart) return {};
-  const mins = Math.max(1, Math.round((Date.now() - p.timerStart) / 60000));
-  return { ...L.addSession(p, mins, L.todayISO(new Date(p.timerStart))), timerStart: null };
-}
-
 actions['project.timer'] = async () => {
   const p = currentProject();
   if (p.timerStart) {
-    await saveProject(timerPatch(p));
+    await saveProject(L.timerPatch(p));
     toast('Séance enregistrée');
   } else {
-    await saveProject({ timerStart: Date.now() });
-    if (!p.startedAt && p.status !== 'termine') await saveProject({ startedAt: L.todayISO() });
+    await saveProject(L.startTimerPatch(p));
   }
   rerender();
 };
@@ -522,7 +514,7 @@ actions['project.status'] = async (el) => {
     await reopen(next, false);
     return;
   }
-  const patch = { status: next, ...timerPatch(p) };
+  const patch = { status: next, ...L.timerPatch(p) };
   if (next === 'en_cours' && !p.startedAt) patch.startedAt = L.todayISO();
   if (['termine', 'offert'].includes(next) && !p.finishedAt) patch.finishedAt = L.todayISO();
   await saveProject(patch);
@@ -614,7 +606,7 @@ submits['project.finish'] = async (form) => {
     stockSnapshot.push(L.consumptionRecord(y, after));
     await store.put('yarns', after);
   }
-  await saveProject({ status: next, consumed: true, stockSnapshot, ...timerPatch(p), finishedAt: p.finishedAt || L.todayISO() });
+  await saveProject({ status: next, consumed: true, stockSnapshot, ...L.timerPatch(p), finishedAt: p.finishedAt || L.todayISO() });
   toast('Stock mis à jour');
   rerender();
 };
