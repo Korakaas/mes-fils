@@ -786,7 +786,7 @@ export function renderReader(id, projectId) {
         <button type="button" class="btn small" id="rzoom" data-act="reader.zoom" aria-label="Changer la taille d’affichage">${Math.round(zoom * 100)} %</button>
         <button type="button" class="iconbtn" data-act="reader.next" aria-label="Page suivante">›</button></div>`
     : '';
-  return `${topbar(p.title || 'Patron', { backHref: back, right: readerTimer(proj) })}
+  return `${topbar(p.title || 'Patron', { backHref: back, right: readerTimer(proj), gear: false })}
     <div class="reader book z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerCounter(proj)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
 }
 
