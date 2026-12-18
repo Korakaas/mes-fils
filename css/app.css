@@ -364,8 +364,6 @@ details.more > .inner { padding-bottom: 4px; }
 .reader.book .rpage { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; overflow: auto; box-sizing: border-box; }
 .reader.book .spinner { flex: 0 0 100%; }
 .reader.book .rhint { display: none; }
-.reader.scroll .pages { margin: 0 -16px; }
-.reader.scroll .rpage { margin-bottom: 6px; overflow-x: auto; }
 .rnav { position: sticky; bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px; box-shadow: 0 4px 14px rgba(80, 50, 40, 0.14); }
 .rnav .iconbtn { font-size: 26px; line-height: 1; }
 .rnav span { font-weight: 800; flex: 1; text-align: center; }
@@ -425,9 +423,15 @@ details.more > .inner { padding-bottom: 4px; }
 .counter .iconbtn { font-size: 28px; line-height: 1; flex: none; width: 52px; height: 52px; }
 .rdock { position: sticky; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
 .rdock .rnav { position: static; }
-.rtimer { align-self: center; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 4px 4px 4px; box-shadow: 0 4px 14px rgba(80, 50, 40, 0.14); }
-.rtimer .rlive { font-size: 14px; padding-right: 12px; color: var(--ink); }
-.rtimer .rlive b { font-variant-numeric: tabular-nums; }
-.counter.dock { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px; box-shadow: 0 4px 14px rgba(80, 50, 40, 0.14); }
+.rtimer { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.rtimer .rlive { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+.rtimer .iconbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.counter.dock { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px; gap: 4px; box-shadow: 0 4px 14px rgba(80, 50, 40, 0.14); }
+.counter.dock .iconbtn { width: 40px; height: 40px; font-size: 24px; }
+.counter.dock .iconbtn.reset { width: 34px; height: 34px; color: var(--muted); }
+.counter.dock .iconbtn.reset svg { width: 18px; height: 18px; }
+.counter.dock .name { min-height: 40px; font-size: 14px; }
+.counter.dock .name small { font-size: 11px; }
+.counter.dock output { min-width: 40px; font-size: 20px; }
 .counter.dock .iconbtn:last-child { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .kv.session span:last-child { display: inline-flex; align-items: center; gap: 4px; }

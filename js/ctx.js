@@ -84,6 +84,8 @@ export const icons = {
   folder: P('<path d="M4 7h6l2 2h8v10H4z"/>'),
   trash: P('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'),
   close: P('<path d="M6 6l12 12M18 6L6 18"/>'),
+  timer: P('<circle cx="12" cy="13.5" r="7"/><path d="M12 10v4l2.5 1.5M9.5 3h5M12 3v3.5"/>'),
+  reset: P('<path d="M4 4v5h5"/><path d="M5.2 9A8 8 0 1 1 4.3 14"/>'),
   sliders: P('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
 };
 

@@ -1,7 +1,7 @@
 // Suivi d'un ouvrage : compteurs de rangs (fiche projet et lecteur) et historique des séances.
 import * as store from '../store.js';
 import * as L from '../logic.js';
-import { actions, submits, esc, icons, openSheet, closeSheet, rerender, toNum, numStr, toast } from '../ctx.js';
+import { actions, submits, esc, icons, openSheet, closeSheet, confirmSheet, rerender, toNum, numStr, toast } from '../ctx.js';
 
 const shown = (c) => `${c.value}${c.total ? ` / ${c.total}` : ''}`;
 const project = (el) => store.get('projects', el.closest('[data-project]').dataset.project);
@@ -26,16 +26,15 @@ export function readerCounter(p) {
   const c = all.find((x) => x.id === p.activeCounter) || all[0];
   return `<div class="counter dock" data-project="${esc(p.id)}">${stepButton(c, -1)}
     <button type="button" class="name" data-act="counter.next" data-id="${esc(c.id)}">${esc(c.name)}${all.length > 1 ? '<small>Changer</small>' : ''}</button>
+    <button type="button" class="iconbtn ghost reset" data-act="counter.reset" data-id="${esc(c.id)}" aria-label="Remettre à zéro : ${esc(c.name)}">${icons.reset}</button>
     <output data-counter="${esc(c.id)}">${esc(shown(c))}</output>${stepButton(c, 1)}</div>`;
 }
 
-/** Chrono de séance dans le lecteur : même séance que sur la fiche du projet. */
+/** Chrono de séance dans l'en-tête du lecteur : une icône, et la durée tant qu'il tourne. Même séance que la fiche projet. */
 export function readerTimer(p) {
   if (!p) return '';
   const running = !!p.timerStart;
-  return `<div class="rtimer" data-project="${esc(p.id)}"><button type="button" class="btn small ${running ? 'danger' : 'primary'}" data-act="reader.timer">${running ? '■ Arrêter' : '▶ Chrono'}</button>${
-    running ? `<span class="rlive" aria-live="off">Séance : <b id="rtimer-live">${esc(L.fmtDuration(L.minutesSince(p.timerStart)))}</b></span>` : ''
-  }</div>`;
+  return `<span class="rtimer" data-project="${esc(p.id)}">${running ? `<span class="rlive" id="rtimer-live">${esc(L.fmtDuration(L.minutesSince(p.timerStart)))}</span>` : ''}<button type="button" class="iconbtn${running ? ' on' : ''}" data-act="reader.timer" aria-label="${running ? 'Arrêter le chrono' : 'Lancer le chrono'}">${icons.timer}</button></span>`;
 }
 
 let liveHandle = 0;
@@ -79,6 +78,29 @@ actions['counter.next'] = async (el) => {
   const next = all[(all.findIndex((x) => x.id === el.dataset.id) + 1) % all.length];
   el.closest('.dock').outerHTML = readerCounter({ ...p, activeCounter: next.id });
   if (all.length > 1) await store.put('projects', { ...p, activeCounter: next.id });
+};
+
+/** Remise à zéro avec confirmation : un doigt qui glisse ne doit pas effacer le rang en cours. */
+actions['counter.reset'] = (el) => {
+  const p = project(el);
+  const c = L.countersOf(p).find((x) => x.id === el.dataset.id);
+  if (!c || !c.value) return;
+  confirmSheet({
+    title: 'Remettre à zéro ?',
+    text: `« ${c.name} » repasse de ${c.value} à 0.`,
+    confirmLabel: 'Remettre à zéro',
+    danger: true,
+    onConfirm: async () => {
+      const fresh = store.get('projects', p.id);
+      if (!fresh) return;
+      const counters = L.resetCounter(L.countersOf(fresh), c.id);
+      const next = { ...fresh, counters };
+      // Mise à jour sur place : le lecteur ne doit pas se redessiner
+      const dock = document.querySelector(`.counter.dock[data-project="${fresh.id}"]`);
+      if (dock) dock.outerHTML = readerCounter(next);
+      await store.put('projects', next);
+    },
+  });
 };
 
 function counterSheet(p, c) {

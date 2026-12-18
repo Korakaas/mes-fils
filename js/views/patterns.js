@@ -730,20 +730,6 @@ submits['pattern.save'] = async (form) => {
 // ---------- Lecture du patron ----------
 
 const readerPref = {
-  get() {
-    try {
-      return localStorage.getItem('mesfils.reader') === 'scroll' ? 'scroll' : 'book';
-    } catch (e) {
-      return 'book';
-    }
-  },
-  set(v) {
-    try {
-      localStorage.setItem('mesfils.reader', v);
-    } catch (e) {
-      /* préférence facultative */
-    }
-  },
   getZoom() {
     try {
       const z = Number(localStorage.getItem('mesfils.zoom'));
@@ -782,7 +768,6 @@ export function renderReader(id, projectId) {
   if (!p) return `${topbar('Patron introuvable', { backHref: '#/patrons' })}`;
   const back = projectId ? `#/projet/${projectId}` : id === 'brouillon' ? '#/patron/brouillon' : `#/patron/${id}`;
   const files = patternFiles(p);
-  const mode = readerPref.get();
   const open = L.safeHttpUrl(p.link) ? `<a class="btn small" href="${esc(L.safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>` : '';
   const body = files.length
     ? files
@@ -795,17 +780,14 @@ export function renderReader(id, projectId) {
     : `<p class="hint">Ce patron n’a pas de fichier. Ajoute un PDF ou des photos depuis la fiche du patron.</p>${open}`;
   const proj = projectId ? store.get('projects', projectId) : null;
   const zoom = readerPref.getZoom();
-  const modeBtn = files.length
-    ? `<button type="button" class="linkbtn" id="rmode" data-act="reader.mode" data-mode="${mode === 'book' ? 'scroll' : 'book'}">${mode === 'book' ? 'Défilement' : 'Livret'}</button>`
-    : '';
   const nav = files.length
     ? `<div class="rnav" id="rnav"><button type="button" class="iconbtn" data-act="reader.prev" aria-label="Page précédente">‹</button>
         <span id="rcount" aria-live="polite">Page 1</span>
         <button type="button" class="btn small" id="rzoom" data-act="reader.zoom" aria-label="Changer la taille d’affichage">${Math.round(zoom * 100)} %</button>
         <button type="button" class="iconbtn" data-act="reader.next" aria-label="Page suivante">›</button></div>`
     : '';
-  return `${topbar(p.title || 'Patron', { backHref: back, right: modeBtn })}
-    <div class="reader ${mode} z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerTimer(proj)}${readerCounter(proj)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
+  return `${topbar(p.title || 'Patron', { backHref: back, right: readerTimer(proj) })}
+    <div class="reader book z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerCounter(proj)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
 }
 
 function rpages() {
@@ -817,9 +799,7 @@ function showPage(idx, smooth = true) {
   if (!pages.length) return;
   const i = Math.max(0, Math.min(pages.length - 1, idx));
   const box = document.getElementById('pages');
-  const book = document.getElementById('reader').classList.contains('book');
-  if (book) box.scrollTo({ left: i * box.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
-  else pages[i].scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  box.scrollTo({ left: i * box.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
   setCurrent(i);
 }
 
@@ -836,40 +816,21 @@ function bindReaderScroll() {
   let raf = 0;
   const update = () => {
     raf = 0;
-    const book = document.getElementById('reader')?.classList.contains('book');
-    const pages = rpages();
-    if (!pages.length) return;
-    if (book) setCurrent(Math.round(box.scrollLeft / Math.max(1, box.clientWidth)));
-    else {
-      const first = pages.findIndex((pg) => pg.getBoundingClientRect().bottom > 140);
-      setCurrent(first < 0 ? pages.length - 1 : first);
-    }
+    if (!rpages().length) return;
+    setCurrent(Math.round(box.scrollLeft / Math.max(1, box.clientWidth)));
   };
   const onScroll = () => {
     if (!raf) raf = requestAnimationFrame(update);
   };
   box.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('scroll', onScroll, { passive: true });
 }
 
 document.addEventListener('keydown', (e) => {
   if (!/^#\/lire\//.test(location.hash) || /input|textarea|select/i.test(e.target.tagName)) return;
-  if (!document.getElementById('reader')?.classList.contains('book')) return;
+  if (!document.getElementById('reader')) return;
   if (e.key === 'ArrowRight') showPage(rd.cur + 1);
   if (e.key === 'ArrowLeft') showPage(rd.cur - 1);
 });
-
-actions['reader.mode'] = (el) => {
-  const mode = el.dataset.mode;
-  readerPref.set(mode);
-  const box = document.getElementById('reader');
-  box.classList.toggle('book', mode === 'book');
-  box.classList.toggle('scroll', mode === 'scroll');
-  el.dataset.mode = mode === 'book' ? 'scroll' : 'book';
-  el.textContent = mode === 'book' ? 'Défilement' : 'Livret';
-  const keep = rd.cur;
-  requestAnimationFrame(() => showPage(keep, false));
-};
 
 function setZoom(z) {
   const box = document.getElementById('reader');

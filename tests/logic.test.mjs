@@ -342,7 +342,7 @@ test('suppression de fils : ils sont retirés des projets, seuls les projets tou
 });
 
 // ---------- Faisable, courses, annulation, compteurs, séances ----------
-import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch, hookText, patternTools } from '../js/logic.js';
+import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch, hookText, patternTools, resetCounter } from '../js/logic.js';
 
 const bleu = { id: 'b', weightCategory: 'DK', colorKey: 'bleu', skeins: 2, gramsPerSkein: 50, price: 3 };
 const envie = (slots) => ({ id: 'p', name: 'Pull', status: 'envie', slots });
@@ -387,6 +387,15 @@ test('compteur de rangs : jamais sous zéro', () => {
   const c = countersOf({});
   assert.equal(stepCounter(c, 'rangs', -1)[0].value, 0);
   assert.equal(stepCounter(c, 'rangs', 1)[0].value, 1);
+});
+
+test('remise à zéro : seul le compteur visé repart à 0', () => {
+  const c = [{ id: 'rangs', name: 'Rangs', value: 34, total: 60 }, { id: 'bras', name: 'Bras', value: 7, total: null }];
+  const r = resetCounter(c, 'rangs');
+  assert.equal(r[0].value, 0);
+  assert.equal(r[0].total, 60);
+  assert.equal(r[1].value, 7);
+  assert.equal(c[0].value, 34);
 });
 
 test('séances : total et historique restent d’accord', () => {

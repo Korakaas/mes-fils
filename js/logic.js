@@ -749,6 +749,11 @@ export function stepCounter(counters, id, delta) {
   return counters.map((c) => (c.id === id ? { ...c, value: Math.max(0, n(c.value) + delta) } : c));
 }
 
+/** Remet un compteur à zéro (les autres ne bougent pas). */
+export function resetCounter(counters, id) {
+  return counters.map((c) => (c.id === id ? { ...c, value: 0 } : c));
+}
+
 // ---------- Séances de crochet ----------
 
 /** Ajoute du temps au total et à la ligne du jour (une ligne par jour et par type). */
