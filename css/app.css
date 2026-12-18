@@ -358,16 +358,12 @@ details.more > .inner { padding-bottom: 4px; }
 .reader.book .rfile, .reader.book .rbody { display: contents; }
 .reader.book .pages {
   display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  height: calc(100dvh - 150px); min-height: 320px; margin: 0 -16px; gap: 0; -webkit-overflow-scrolling: touch;
+  height: calc(100dvh - 136px); min-height: 320px; margin: 0 -16px; gap: 0; -webkit-overflow-scrolling: touch;
 }
 .reader.book.z15 .pages, .reader.book.z2 .pages { overflow-x: hidden; scroll-snap-type: none; }
 .reader.book .rpage { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; overflow: auto; box-sizing: border-box; }
 .reader.book .spinner { flex: 0 0 100%; }
 .reader.book .rhint { display: none; }
-.rnav { position: sticky; bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px; box-shadow: 0 4px 14px rgba(80, 50, 40, 0.14); }
-.rnav .iconbtn { font-size: 30px; line-height: 1; width: 36px; height: 36px; }
-.rnav span { font-weight: 800; font-size: 14px; flex: 1; text-align: center; }
-.rnav .btn.small { min-width: 56px; min-height: 36px; padding: 0 12px; font-size: 13px; }
 
 /* Liste des fichiers d'un patron : miniatures plus grandes, ordre modifiable */
 .frow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; position: relative; touch-action: pan-y; background: var(--card); }
@@ -422,7 +418,6 @@ details.more > .inner { padding-bottom: 4px; }
 .counter output { min-width: 56px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums; }
 .counter .iconbtn { font-size: 28px; line-height: 1; flex: none; width: 52px; height: 52px; }
 .rdock { position: sticky; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
-.rdock .rnav { position: static; }
 .rtimer { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .rtimer .rlive { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
 .rtimer .iconbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

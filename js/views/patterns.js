@@ -780,14 +780,8 @@ export function renderReader(id, projectId) {
     : `<p class="hint">Ce patron n’a pas de fichier. Ajoute un PDF ou des photos depuis la fiche du patron.</p>${open}`;
   const proj = projectId ? store.get('projects', projectId) : null;
   const zoom = readerPref.getZoom();
-  const nav = files.length
-    ? `<div class="rnav" id="rnav"><button type="button" class="iconbtn" data-act="reader.prev" aria-label="Page précédente">‹</button>
-        <span id="rcount" aria-live="polite">Page 1</span>
-        <button type="button" class="btn small" id="rzoom" data-act="reader.zoom" aria-label="Changer la taille d’affichage">${Math.round(zoom * 100)} %</button>
-        <button type="button" class="iconbtn" data-act="reader.next" aria-label="Page suivante">›</button></div>`
-    : '';
   return `${topbar(p.title || 'Patron', { backHref: back, right: readerTimer(proj), gear: false })}
-    <div class="reader book z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerCounter(proj)}${nav}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
+    <div class="reader book z${String(zoom).replace('.', '')}" id="reader" data-pid="${esc(id)}"><div class="pages" id="pages">${body}</div><div class="rdock">${readerCounter(proj)}</div>${files.length ? `<p class="hint rhint" style="margin:6px 0 0">L’écran reste allumé pendant la lecture. Touche deux fois une page pour l’agrandir.</p>` : ''}${files.length ? open : ''}</div>`;
 }
 
 function rpages() {
@@ -806,8 +800,6 @@ function showPage(idx, smooth = true) {
 function setCurrent(i) {
   rd.cur = i;
   rd.total = rpages().length;
-  const c = document.getElementById('rcount');
-  if (c) c.textContent = `Page ${i + 1} / ${rd.total}`;
   if (rd.id) readerPref.setPos(rd.id, i);
 }
 
@@ -838,8 +830,6 @@ function setZoom(z) {
   readerPref.setZoom(z);
   box.classList.remove('z1', 'z15', 'z2');
   box.classList.add('z' + String(z).replace('.', ''));
-  const b = document.getElementById('rzoom');
-  if (b) b.textContent = `${Math.round(z * 100)} %`;
   const keep = rd.cur;
   requestAnimationFrame(() => {
     showPage(keep, false);
@@ -847,8 +837,6 @@ function setZoom(z) {
     if (pg) pg.scrollLeft = Math.max(0, (pg.scrollWidth - pg.clientWidth) / 2);
   });
 }
-const nextZoom = (z) => (z === 1 ? 1.5 : z === 1.5 ? 2 : 1);
-actions['reader.zoom'] = () => setZoom(nextZoom(readerPref.getZoom()));
 
 /** Double touche : zoom x2 / retour à 100 %. */
 function bindDoubleTap() {
@@ -869,8 +857,6 @@ function bindDoubleTap() {
   );
   box.addEventListener('dblclick', () => setZoom(readerPref.getZoom() === 1 ? 2 : 1));
 }
-actions['reader.prev'] = () => showPage(rd.cur - 1);
-actions['reader.next'] = () => showPage(rd.cur + 1);
 
 let wakeLock = null;
 async function keepAwake() {

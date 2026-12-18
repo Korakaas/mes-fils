@@ -1,5 +1,5 @@
 // Service worker : garde l'appli disponible même sans réseau. Change VERSION à chaque mise à jour des fichiers.
-const VERSION = 'v36';
+const VERSION = 'v37';
 const CACHE = `mes-fils-${VERSION}`;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
