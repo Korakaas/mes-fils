@@ -16,7 +16,8 @@ let lastHash = null;
 function route() {
   const h = location.hash || '#/';
   let m;
-  if (h === '#/' || h === '') return { name: 'stock', nav: 'stock', html: renderStock, after: () => {} };
+  if (h === '#/' || h === '') return { name: 'projects', nav: 'projets', html: renderProjects, after: afterList };
+  if (h === '#/stock') return { name: 'stock', nav: 'stock', html: renderStock, after: () => {} };
   if (h === '#/fil/nouveau') return { name: 'yarn-form', nav: null, html: () => renderYarnForm(null), after: afterYarnForm };
   if ((m = /^#\/fil\/([^/]+)\/modifier$/.exec(h))) return { name: 'yarn-form', nav: null, html: () => renderYarnForm(m[1]), after: afterYarnForm };
   if ((m = /^#\/fil\/([^/]+)$/.exec(h))) return { name: 'yarn', nav: 'stock', html: () => renderYarn(m[1]), after: () => {} };
@@ -30,11 +31,11 @@ function route() {
     return { name: 'choose', nav: null, html: () => (initChoose(m[1], m[2]), renderChoose(m[1], m[2])), after: () => {} };
   }
   if ((m = /^#\/projet\/([^/]+)$/.exec(h))) return { name: 'project', nav: 'projets', html: () => renderProject(m[1]), after: afterProject };
-  if (h === '#/courses') return { name: 'shopping', nav: 'projets', html: renderShopping, after: () => {} };
-  if (h === '#/bilan') return { name: 'bilan', nav: 'projets', html: renderBilan, after: () => {} };
+  if (h === '#/courses') return { name: 'shopping', nav: 'courses', html: renderShopping, after: () => {} };
+  if (h === '#/bilan') return { name: 'bilan', nav: 'bilan', html: renderBilan, after: () => {} };
   if (h === '#/calendrier') return { name: 'calendar', nav: 'calendrier', html: renderCalendar, after: () => {} };
   if (h === '#/reglages') return { name: 'settings', nav: null, html: renderSettings, after: () => {} };
-  return { name: 'stock', nav: 'stock', html: renderStock, after: () => {} };
+  return { name: 'projects', nav: 'projets', html: renderProjects, after: afterList };
 }
 
 let current = route();
@@ -60,7 +61,7 @@ function render() {
     view.innerHTML = current.html();
   } catch (e) {
     console.error(e);
-    view.innerHTML = `<div class="empty">${icons.alert}<p>Un écran n’a pas pu s’afficher : ${esc(e.message)}</p><a class="btn" href="#/">Retour au stock</a></div>`;
+    view.innerHTML = `<div class="empty">${icons.alert}<p>Un écran n’a pas pu s’afficher : ${esc(e.message)}</p><a class="btn" href="#/stock">Retour au stock</a></div>`;
   }
   ui.formsAtRender = formsState(view);
   view.classList.toggle('no-nav', !current.nav);

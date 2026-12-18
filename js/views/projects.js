@@ -69,7 +69,6 @@ export function renderProjects() {
     <div class="search"><label class="sr" for="project-search">Chercher un projet</label>${icons.search}
       <input id="project-search" type="search" placeholder="Chercher un projet" value="${esc(ui.projectSearch)}" data-input="projects.search" autocomplete="off"></div>
     <div class="chips" role="group" aria-label="Filtrer par statut">${chips}</div>
-    <div class="row" style="margin-bottom:10px"><a class="btn small" href="#/courses">Liste de courses</a><a class="btn small" href="#/bilan">Bilan</a></div>
     <div id="project-list">${projectRows(d)}</div>
     ${d.patterns.length ? `<p style="text-align:center;margin:18px 0 0"><a class="linkbtn" href="#/patrons">Mes patrons enregistrés (${d.patterns.length})</a></p>` : ''}
     <a class="fab" href="#/projet/nouveau">${icons.plus}Nouveau projet</a>`;
@@ -86,6 +85,8 @@ inputs['projects.search'] = (el) => {
 
 export function afterList() {
   hydratePhotos(document.getElementById('view'));
+  // « En cours » est le dernier de la rangée : le garder visible quand il est actif
+  document.querySelector('.chips .chip[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 actions['projects.filter'] = (el) => {

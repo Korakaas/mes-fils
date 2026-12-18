@@ -19,7 +19,7 @@ export const ui = {
   chooseSel: new Set(),
   chooseFilters: { weights: [], materials: [], colors: [] },
   chooseOpenFilter: null,
-  projectFilter: 'tous',
+  projectFilter: 'en_cours',
   projectSearch: '',
   draftPattern: null,
 };

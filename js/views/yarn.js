@@ -11,7 +11,7 @@ import {
 export function renderYarn(id) {
   const d = data();
   const y = d.yarnsById[id];
-  if (!y) return `${topbar('Fil introuvable', { backHref: '#/' })}<p class="hint">Ce fil n’existe plus.</p>`;
+  if (!y) return `${topbar('Fil introuvable', { backHref: '#/stock' })}<p class="hint">Ce fil n’existe plus.</p>`;
   const rem = L.remainingGrams(y);
   const reserved = L.reservedGrams(y.id, d.projects);
   const avail = Math.max(0, rem - reserved);
@@ -24,7 +24,7 @@ export function renderYarn(id) {
   const tags = [y.material, y.weightCategory, L.colorOf(y.colorKey)?.label].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join(' ');
   const row = (k, v) => (v ? `<div class="kv"><span>${k}</span><span>${v}</span></div>` : '');
   return `
-    ${topbar(yarnTitle(y), { backHref: '#/' })}
+    ${topbar(yarnTitle(y), { backHref: '#/stock' })}
     <div class="photo-hero" ${photoAttrs(y.photoId, y.colorKey, y.colorHex)}>
       <div class="over"><button type="button" class="btn small" data-act="yarn.photo" data-id="${esc(y.id)}">${icons.camera}${y.photoId ? 'Changer la photo' : 'Ajouter une photo'}</button></div>
     </div>
@@ -119,7 +119,7 @@ actions['yarn.delete'] = (el) => {
       for (const p of L.withoutYarns(store.list('projects'), [id])) await store.put('projects', p);
       await store.remove('yarns', id);
       toast('Fil supprimé');
-      go('#/');
+      go('#/stock');
     },
   });
 };
@@ -131,7 +131,7 @@ let draft = { photoFile: null, photoUrl: null };
 export function renderYarnForm(id) {
   const d = data();
   const editing = id ? d.yarnsById[id] : null;
-  if (id && !editing) return `${topbar('Fil introuvable', { backHref: '#/' })}`;
+  if (id && !editing) return `${topbar('Fil introuvable', { backHref: '#/stock' })}`;
   draft = { photoFile: null, photoUrl: null };
   const y = editing || { skeins: 1, weightCategory: '', material: '', colorKey: '' };
   // Poids total pesé ; une pelote entamée saisie avec la version précédente est convertie en poids total
@@ -148,7 +148,7 @@ export function renderYarnForm(id) {
   const colors = colorDots({ act: 'yarnform.color', shadeAct: 'yarnform.shade', key: y.colorKey, hex: y.colorHex });
   const boxOptions = ['<option value="">Pas de boîte</option>', ...d.boxes.map((b) => `<option value="${esc(b.id)}" ${y.boxId === b.id ? 'selected' : ''}>${esc(b.name)}</option>`)].join('');
   return `
-    ${topbar(editing ? 'Modifier le fil' : 'Ajouter un fil', { backHref: editing ? `#/fil/${id}` : '#/' })}
+    ${topbar(editing ? 'Modifier le fil' : 'Ajouter un fil', { backHref: editing ? `#/fil/${id}` : '#/stock' })}
     <form data-submit="yarn.save" data-id="${esc(id || '')}" id="yarn-form" novalidate>
       <input type="hidden" name="weightCategory" value="${esc(y.weightCategory || '')}">
       <input type="hidden" name="material" value="${esc(y.material || '')}">

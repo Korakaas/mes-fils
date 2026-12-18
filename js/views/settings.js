@@ -58,7 +58,7 @@ export function renderSettings() {
     ${store.isMemoryOnly() ? `<div class="banner warn" style="margin-top:14px">${icons.alert}<span>Le stockage de ce navigateur est bloqué : les données seront perdues à la fermeture.</span></div>` : ''}
     <button type="button" class="btn block" style="margin-top:18px" data-act="settings.refresh">Mettre à jour l’appli</button>
     <p class="hint" style="margin:8px 0 0;text-align:center">Recharge les derniers fichiers. Tes fils et projets ne sont pas touchés.</p>
-    <p class="hint" style="margin:14px 0 0;text-align:center">Mes fils · version 38</p>`;
+    <p class="hint" style="margin:14px 0 0;text-align:center">Mes fils · version 39</p>`;
 }
 
 submits['settings.save'] = async (form) => {
@@ -174,7 +174,7 @@ actions['settings.import'] = async () => {
   try {
     const { items, files } = await restoreBackup(file);
     toast(`${items} éléments et ${files} fichiers restaurés`, 5000);
-    go('#/');
+    go('#/stock');
   } catch {
     toast('Ce fichier n’est pas une sauvegarde de l’appli');
   }
@@ -198,7 +198,7 @@ actions['settings.wipe'] = () => {
     onConfirm: async () => {
       await store.wipeAll();
       toast('Tout est effacé');
-      go('#/');
+      go('#/stock');
     },
   });
 };

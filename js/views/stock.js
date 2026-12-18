@@ -153,7 +153,7 @@ actions['stock.reset'] = () => {
   ui.search = '';
   ui.showEmpty = false;
   ui.openFilter = null;
-  go('#/');
+  go('#/stock');
 };
 
 actions['stock.toggleEmpty'] = () => {

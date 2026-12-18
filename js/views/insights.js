@@ -26,7 +26,7 @@ export function renderShopping() {
     )
     .join('');
   return `
-    ${topbar('Liste de courses', { backHref: '#/projets' })}
+    ${topbar('Liste de courses')}
     ${
       rows.length
         ? `<p class="hint">Ce qui manque à tes projets en cours, en pause et en envie, marge comprise. Chaque projet est calculé à part : deux envies peuvent compter sur le même fil.</p>${body}
@@ -55,7 +55,7 @@ export function renderBilan() {
   const minutes = d.projects.reduce((t, p) => t + (Number(p.workMinutes) || 0), 0);
   const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`;
   return `
-    ${topbar('Bilan', { backHref: '#/projets' })}
+    ${topbar('Bilan')}
     <div class="section" style="margin-top:0"><h2>Stock</h2><div class="card">
       ${kv('Fils en stock', String(s.count))}
       ${kv('Poids', L.fmtGrams(s.grams))}
