@@ -720,6 +720,25 @@ export function restoreConsumption(yarn, record) {
   return same ? { ...yarn, ...record.before } : null;
 }
 
+// ---------- Matériel du patron (crochets, accessoires) ----------
+
+/** Texte d'un crochet : « Crochet 2,5 mm » même si la ligne ne porte que la taille. */
+export function hookText(m) {
+  const label = String(m.label || '').trim();
+  const size = n(m.size) > 0 ? `${String(n(m.size)).replace('.', ',')} mm` : '';
+  if (!label) return size ? `Crochet ${size}` : 'Crochet';
+  return size && !/\d/.test(label) ? `${label} ${size}` : label;
+}
+
+/** Crochets et accessoires d'un patron, dans l'ordre du patron (les fils ont leur propre section). */
+export function patternTools(pattern) {
+  const mats = (pattern && pattern.materials) || [];
+  return {
+    hooks: mats.filter((m) => m.kind === 'hook').map(hookText),
+    accessories: mats.filter((m) => m.kind === 'accessory' && String(m.label || '').trim()).map((m) => String(m.label).trim()),
+  };
+}
+
 // ---------- Compteur de rangs ----------
 
 export function countersOf(project) {

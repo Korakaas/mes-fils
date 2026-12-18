@@ -342,7 +342,7 @@ test('suppression de fils : ils sont retirés des projets, seuls les projets tou
 });
 
 // ---------- Faisable, courses, annulation, compteurs, séances ----------
-import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch } from '../js/logic.js';
+import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch, hookText, patternTools } from '../js/logic.js';
 
 const bleu = { id: 'b', weightCategory: 'DK', colorKey: 'bleu', skeins: 2, gramsPerSkein: 50, price: 3 };
 const envie = (slots) => ({ id: 'p', name: 'Pull', status: 'envie', slots });
@@ -412,6 +412,22 @@ test('chrono : démarrage, arrêt et séance enregistrée', () => {
   assert.equal(stopped.sessions[0].date, '2026-12-15');
   assert.equal(timerPatch({ workMinutes: 0, timerStart: t0 }, t0 + 1000).workMinutes, 1);
   assert.deepEqual(timerPatch({ workMinutes: 10 }), {});
+});
+
+test('matériel du patron : crochets et accessoires, sans les fils', () => {
+  assert.equal(hookText({ label: 'Crochet 2,5 mm (Phildar)', size: 2.5 }), 'Crochet 2,5 mm (Phildar)');
+  assert.equal(hookText({ label: 'Crochet', size: 3 }), 'Crochet 3 mm');
+  assert.equal(hookText({ label: '', size: 2.5 }), 'Crochet 2,5 mm');
+  assert.equal(hookText({ label: '', size: null }), 'Crochet');
+  const pattern = { materials: [
+    { kind: 'yarn', label: 'Coton' },
+    { kind: 'hook', label: 'Crochet 2 mm', size: 2 },
+    { kind: 'accessory', label: ' Yeux de sécurité 6 mm ' },
+    { kind: 'accessory', label: '' },
+    { kind: 'hook', label: '', size: 3.5 },
+  ] };
+  assert.deepEqual(patternTools(pattern), { hooks: ['Crochet 2 mm', 'Crochet 3,5 mm'], accessories: ['Yeux de sécurité 6 mm'] });
+  assert.deepEqual(patternTools(null), { hooks: [], accessories: [] });
 });
 
 test('sauvegarde : fichiers cités, éléments supprimés ignorés', () => {

@@ -220,6 +220,7 @@ export function renderProject(id) {
     ${switchRow('pause-sw', 'Garder les fils réservés si le projet est en pause', p.keepReservedOnPause !== false, 'project.togglePause')}
     ${banner}
     <div style="margin-top:12px">${patternCard}</div>
+    ${toolsSection(pattern, p)}
     <div class="section"><h2>Fils du projet<small>Marge de ${Math.round(d.settings.margin * 100)} % comprise</small></h2>
       <div class="stack">${(p.slots || []).map((s) => slotCard(s, d, p)).join('')}
       <button type="button" class="btn block" style="border-style:dashed;color:var(--accent)" data-act="project.addSlot">+ Ajouter un fil au projet</button></div></div>
@@ -240,6 +241,18 @@ export function renderProject(id) {
     </div></div>
     <div class="field section"><label for="pr-notes">Notes</label><textarea id="pr-notes" data-change="project.notes">${esc(p.notes || '')}</textarea></div>
     <button type="button" class="linkbtn" style="color:var(--bad)" data-act="project.delete">Supprimer ce projet</button>`;
+}
+
+/** Crochets et accessoires : lus dans le patron, donc toujours à jour avec « Modifier ». */
+function toolsSection(pattern, p) {
+  if (!pattern) return '';
+  const t = L.patternTools(pattern);
+  const row = (kind, text) => `<div class="kv"><span>${kind}</span><span>${esc(text)}</span></div>`;
+  const size = (h) => h.replace(/^crochets?\s*(?:n[°o]\s*)?/i, '').trim() || h; // « Crochet 2,5 mm » → « 2,5 mm »
+  const rows = [...t.hooks.map((h) => row('Crochet', size(h))), ...t.accessories.map((a) => row('Accessoire', a))].join('');
+  return `<div class="section"><h2>Matériel<small>d’après le patron</small></h2><div class="card">
+    ${rows || '<p class="hint" style="margin:0">Aucun crochet ni accessoire dans le patron.</p>'}
+    <button type="button" class="linkbtn" data-act="project.editPattern" data-id="${esc(pattern.id)}" data-pid="${esc(p.id)}">Modifier le matériel</button></div></div>`;
 }
 
 // ---------- Dates et temps de crochet ----------
