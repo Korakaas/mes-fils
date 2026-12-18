@@ -1,5 +1,7 @@
 // Photos (réduction avant stockage) et PDF (extraction du texte, rendu des pages).
 
+import { pageContentBox, cropRects } from './logic.js';
+
 let pdfjsPromise = null;
 
 function loadPdfjs() {
@@ -68,13 +70,15 @@ export async function extractPdfText(blob) {
 }
 
 /** Dessine les pages d'un PDF dans un conteneur, à la largeur disponible. */
-export async function renderPdf(blob, container, { onProgress, perPage = false, width: forcedWidth = 0 } = {}) {
+export async function renderPdf(blob, container, { onProgress, perPage = false, width: forcedWidth = 0, cropMargins = false } = {}) {
   const pdfjs = await loadPdfjs();
   const data = new Uint8Array(await blob.arrayBuffer());
   const doc = await pdfjs.getDocument({ data, isEvalSupported: false, enableScripting: false }).promise;
   const width = Math.max(280, forcedWidth || container.clientWidth || 360);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   container.innerHTML = '';
+  // Avec le rognage, on dessine toutes les pages avant de les montrer : la bande gardée dépend de tout le fichier
+  const target = perPage && cropMargins ? document.createElement('div') : container;
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
     const base = page.getViewport({ scale: 1 });
@@ -94,12 +98,43 @@ export async function renderPdf(blob, container, { onProgress, perPage = false, 
       const wrap = document.createElement('div');
       wrap.className = 'rpage';
       wrap.appendChild(canvas);
-      container.appendChild(wrap);
-    } else container.appendChild(canvas);
+      target.appendChild(wrap);
+    } else target.appendChild(canvas);
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
     if (onProgress) onProgress(i, doc.numPages);
   }
+  if (target !== container) {
+    try {
+      cropPages(target);
+    } catch (e) {
+      /* le rognage est un confort : sans lui, les pages s'affichent en entier */
+    }
+    container.append(...target.childNodes);
+  }
   return doc.numPages;
+}
+
+/** Coupe les marges vides des pages, avec la même largeur gardée pour toutes. */
+function cropPages(root) {
+  const canvases = [...root.querySelectorAll('canvas')];
+  const boxes = canvases.map((c) => {
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    return pageContentBox(data, c.width, c.height);
+  });
+  const rects = cropRects(boxes, canvases.map((c) => ({ w: c.width, h: c.height })));
+  if (!rects) return;
+  canvases.forEach((c, i) => {
+    const r = rects[i];
+    const out = document.createElement('canvas');
+    out.width = r.w;
+    out.height = r.h;
+    out.getContext('2d').drawImage(c, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+    out.setAttribute('role', 'img');
+    out.setAttribute('aria-label', c.getAttribute('aria-label') || '');
+    c.replaceWith(out);
+    c.width = 0;
+    c.height = 0;
+  });
 }
 
 

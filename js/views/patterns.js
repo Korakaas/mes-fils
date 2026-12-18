@@ -904,7 +904,7 @@ export async function afterReader() {
       continue;
     }
     try {
-      await renderPdf(rec.blob, body, { perPage: true, width });
+      await renderPdf(rec.blob, body, { perPage: true, width, cropMargins: true });
     } catch (e) {
       const url = await store.blobUrl(rec.id);
       body.innerHTML = `<div class="rpage"><p class="hint">Impossible d’afficher ce PDF ici.</p><a class="btn" href="${url}" target="_blank" rel="noopener">Ouvrir dans une autre appli</a></div>`;

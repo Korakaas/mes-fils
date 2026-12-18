@@ -342,7 +342,7 @@ test('suppression de fils : ils sont retirés des projets, seuls les projets tou
 });
 
 // ---------- Faisable, courses, annulation, compteurs, séances ----------
-import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch, hookText, patternTools, resetCounter } from '../js/logic.js';
+import { planProject, feasibility, shoppingList, stockSummary, consumptionRecord, restoreConsumption, countersOf, stepCounter, addSession, removeSession, fileIds, minutesSince, startTimerPatch, timerPatch, hookText, patternTools, resetCounter, pageContentBox, cropRects } from '../js/logic.js';
 
 const bleu = { id: 'b', weightCategory: 'DK', colorKey: 'bleu', skeins: 2, gramsPerSkein: 50, price: 3 };
 const envie = (slots) => ({ id: 'p', name: 'Pull', status: 'envie', slots });
@@ -396,6 +396,41 @@ test('remise à zéro : seul le compteur visé repart à 0', () => {
   assert.equal(r[0].total, 60);
   assert.equal(r[1].value, 7);
   assert.equal(c[0].value, 34);
+});
+
+/** Page synthétique : fond uni, avec des rectangles de contenu. */
+function fakePage(w, h, rects, bg = [255, 255, 255]) {
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) d.set([...bg, 255], i * 4);
+  for (const [x0, y0, x1, y1] of rects) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) d.set([0, 0, 0, 255], (y * w + x) * 4);
+  return d;
+}
+
+test('rognage : zone de contenu d’une page', () => {
+  const page = fakePage(100, 140, [[20, 30, 80, 110]]);
+  assert.deepEqual(pageContentBox(page, 100, 140), { x0: 20, y0: 30, x1: 80, y1: 110 });
+  // un grain isolé ne compte pas
+  const speck = fakePage(100, 140, [[20, 30, 80, 110], [2, 2, 3, 3]]);
+  assert.deepEqual(pageContentBox(speck, 100, 140), { x0: 20, y0: 30, x1: 80, y1: 110 });
+  // page vide, fond coloré uni accepté, image pleine page refusée
+  assert.deepEqual(pageContentBox(fakePage(100, 140, []), 100, 140), { blank: true });
+  assert.deepEqual(pageContentBox(fakePage(100, 140, [[20, 30, 80, 110]], [250, 240, 230]), 100, 140), { x0: 20, y0: 30, x1: 80, y1: 110 });
+  assert.equal(pageContentBox(fakePage(100, 140, [[0, 0, 60, 80]]), 100, 140), null); // coins de couleurs différentes
+});
+
+test('rognage : même largeur pour toutes les pages, hauteur propre à chacune', () => {
+  const sizes = [{ w: 1000, h: 1400 }, { w: 1000, h: 1400 }, { w: 1000, h: 1400 }];
+  const boxes = [{ x0: 200, y0: 300, x1: 800, y1: 1000 }, { x0: 150, y0: 100, x1: 850, y1: 1300 }, { blank: true }];
+  const r = cropRects(boxes, sizes);
+  // union 150 → 850, plus 25 px de marge de chaque côté
+  assert.deepEqual(r[0], { x: 125, y: 275, w: 750, h: 750 });
+  assert.deepEqual(r[1], { x: 125, y: 75, w: 750, h: 1250 });
+  assert.deepEqual(r[2], { x: 125, y: 0, w: 750, h: 1400 }); // page vide : pleine hauteur, même bande
+  // rien à gagner, contenu trop étroit, ou une page à fond non uni : on ne rogne pas
+  assert.equal(cropRects([{ x0: 10, y0: 0, x1: 990, y1: 100 }], [sizes[0]]), null);
+  assert.equal(cropRects([{ x0: 480, y0: 0, x1: 520, y1: 100 }], [sizes[0]]), null);
+  assert.equal(cropRects([{ x0: 200, y0: 0, x1: 800, y1: 100 }, null], sizes.slice(0, 2)), null);
+  assert.equal(cropRects([{ blank: true }], [sizes[0]]), null);
 });
 
 test('séances : total et historique restent d’accord', () => {

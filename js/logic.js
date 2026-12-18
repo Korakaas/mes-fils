@@ -739,6 +739,67 @@ export function patternTools(pattern) {
   };
 }
 
+// ---------- Rognage des marges des pages (lecteur) ----------
+
+/**
+ * Zone occupée par du contenu dans une page dessinée (pixels RGBA), marges vides exclues.
+ * `null` si le fond n'est pas uni (image pleine page, scan) : on ne rogne pas. `{ blank: true }` si la page est vide.
+ */
+export function pageContentBox(rgba, w, h) {
+  if (w < 4 || h < 4) return null;
+  const at = (x, y) => (y * w + x) * 4;
+  const o = at(1, 1);
+  const bg = [rgba[o], rgba[o + 1], rgba[o + 2]];
+  const far = (i) => Math.abs(rgba[i] - bg[0]) + Math.abs(rgba[i + 1] - bg[1]) + Math.abs(rgba[i + 2] - bg[2]) > 60;
+  if ([at(w - 2, 1), at(1, h - 2), at(w - 2, h - 2)].some(far)) return null;
+  const rows = new Uint32Array(h);
+  const cols = new Uint32Array(w);
+  for (let y = 0; y < h; y++) {
+    let i = y * w * 4;
+    for (let x = 0; x < w; x++, i += 4) {
+      if (far(i)) {
+        rows[y]++;
+        cols[x]++;
+      }
+    }
+  }
+  // Une ligne ou une colonne doit compter au moins 2 points : un grain de poussière ne compte pas
+  const first = (a) => {
+    let k = 0;
+    while (k < a.length && a[k] < 2) k++;
+    return k;
+  };
+  const last = (a) => {
+    let k = a.length - 1;
+    while (k >= 0 && a[k] < 2) k--;
+    return k + 1;
+  };
+  const box = { x0: first(cols), x1: last(cols), y0: first(rows), y1: last(rows) };
+  return box.x1 > box.x0 && box.y1 > box.y0 ? box : { blank: true };
+}
+
+/**
+ * Rectangles à garder pour chaque page d'un fichier. Même bande de largeur pour toutes les pages
+ * (le texte garde la même taille d'une page à l'autre), hauteur propre à chaque page.
+ * `null` si on ne doit rien rogner : un fond non uni, trop peu à gagner, ou un contenu trop étroit pour être crédible.
+ */
+export function cropRects(boxes, sizes, pad = 0.025) {
+  const used = boxes.filter((b) => b && !b.blank);
+  if (!used.length || boxes.some((b) => b === null)) return null;
+  const W = sizes[0].w; // toutes les pages sont dessinées à la même largeur
+  const margin = Math.round(W * pad);
+  const left = Math.max(0, Math.min(...used.map((b) => b.x0)) - margin);
+  const right = Math.min(W, Math.max(...used.map((b) => b.x1)) + margin);
+  const kept = right - left;
+  if (kept > W * 0.96 || kept < W * 0.5) return null;
+  return boxes.map((b, i) => {
+    const H = sizes[i].h;
+    const top = b && !b.blank ? Math.max(0, b.y0 - margin) : 0;
+    const bottom = b && !b.blank ? Math.min(H, b.y1 + margin) : H;
+    return { x: left, y: top, w: kept, h: bottom - top };
+  });
+}
+
 // ---------- Compteur de rangs ----------
 
 export function countersOf(project) {
